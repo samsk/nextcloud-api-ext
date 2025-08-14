@@ -2,10 +2,9 @@
 # Uses Docker Compose v2 syntax
 
 services:
-  # Nextcloud with API Extension (using official image)
+  # Nextcloud with API Extension (using custom image with fixed permissions)
   nextcloud:
     image: nextcloud:25-apache
-    container_name: nextcloud-api-ext
     restart: unless-stopped
     ports:
       - "8080:80"
@@ -19,12 +18,15 @@ services:
       - NEXTCLOUD_TRUSTED_DOMAINS=localhost,127.0.0.1,nextcloud.local
       - NEXTCLOUD_APPS_INSTALL=nextcloud-api-ext
       - NEXTCLOUD_APPS_ENABLE=nextcloud-api-ext
+      - NEXTCLOUD_APPS_DISABLE=updatenotification
     volumes:
-      # Mount source code for development (read-only for app files)
-      - .:/var/www/html/custom_apps/nextcloud-api-ext:ro
       # Persistent data
       - ./.data/nextcloud:/var/www/html/data
       - ./.data/config:/var/www/html/config
+      - ./.data/custom_apps:/var/www/html/custom_apps
+      # Mount source code for development (read-only for app files)
+      - .:/var/www/html/custom_apps/nextcloud-api-ext:ro
+    # Remove user specification to let Nextcloud handle permissions internally
     depends_on:
       - db
       - redis
@@ -53,29 +55,6 @@ services:
     restart: unless-stopped
     volumes:
       - ./.data/redis:/data
-    networks:
-      - nextcloud_network
-
-  # Development tools
-  dev-tools:
-    image: php:8.1-cli-alpine
-    container_name: nextcloud-dev-tools
-    restart: "no"
-    working_dir: /app
-    volumes:
-      - .:/app:ro
-      - ./.data/composer:/root/.composer
-    environment:
-      - COMPOSER_ALLOW_SUPERUSER=1
-    command: >
-      sh -c "
-        apk add --no-cache git curl &&
-        curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer &&
-        composer install --dev &&
-        composer test
-      "
-    depends_on:
-      - nextcloud
     networks:
       - nextcloud_network
 
