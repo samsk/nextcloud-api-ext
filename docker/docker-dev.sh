@@ -29,15 +29,15 @@ print_header() {
     echo -e "${BLUE}[HEADER]${NC} $1"
 }
 
-# Check if docker and docker-compose are installed
+# Check if docker and docker compose are installed
 check_dependencies() {
     if ! command -v docker &> /dev/null; then
         print_error "Docker is not installed. Please install Docker first."
         exit 1
     fi
 
-    if ! command -v docker-compose &> /dev/null; then
-        print_error "Docker Compose is not installed. Please install Docker Compose first."
+    if ! docker compose version &> /dev/null; then
+        print_error "Docker Compose is not available. Please install Docker Compose plugin."
         exit 1
     fi
 }
@@ -61,7 +61,7 @@ start() {
     setup_data_directories
     
     print_status "Building and starting containers..."
-    docker-compose up -d --build
+    docker compose up -d --build
     
     print_status "Waiting for services to be ready..."
     sleep 30
@@ -80,7 +80,7 @@ stop() {
     print_header "Stopping Development Environment"
     
     print_status "Stopping containers..."
-    docker-compose down
+    docker compose down
     
     print_status "Development environment stopped"
 }
@@ -98,9 +98,9 @@ logs() {
     print_header "Container Logs"
     
     if [ -n "$1" ]; then
-        docker-compose logs -f "$1"
+        docker compose logs -f "$1"
     else
-        docker-compose logs -f
+        docker compose logs -f
     fi
 }
 
@@ -109,7 +109,7 @@ test() {
     print_header "Running Tests"
     
     print_status "Running unit tests..."
-    docker-compose run --rm dev-tools composer test
+    docker compose run --rm dev-tools composer test
     
     print_status "Tests completed"
 }
@@ -119,7 +119,7 @@ install() {
     print_header "Installing Dependencies"
     
     print_status "Installing PHP dependencies..."
-    docker-compose run --rm dev-tools composer install --dev
+    docker compose run --rm dev-tools composer install --dev
     
     print_status "Dependencies installed successfully"
 }
@@ -129,9 +129,9 @@ shell() {
     print_header "Opening Shell"
     
     if [ -n "$1" ]; then
-        docker-compose exec "$1" bash
+        docker compose exec "$1" bash
     else
-        docker-compose exec nextcloud bash
+        docker compose exec nextcloud bash
     fi
 }
 
@@ -145,7 +145,7 @@ clean() {
     
     if [[ $REPLY =~ ^[Yy]$ ]]; then
         print_status "Stopping and removing containers..."
-        docker-compose down -v
+        docker compose down -v
         
         print_status "Removing data directories..."
         rm -rf .data
@@ -164,7 +164,7 @@ status() {
     print_header "Development Environment Status"
     
     echo "Containers:"
-    docker-compose ps
+    docker compose ps
     
     echo ""
     echo "Data directories:"

@@ -301,7 +301,6 @@ nextcloud-api-ext/
 ├── .data/                # Container data (created by Docker)
 ├── Makefile              # Development commands
 ├── docker-compose.yml    # Docker environment
-├── Dockerfile            # Container definition
 └── composer.json         # PHP dependencies
 ```
 

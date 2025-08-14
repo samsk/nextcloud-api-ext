@@ -1,7 +1,7 @@
 # Nextcloud API Extension Development Makefile
 # This Makefile provides commands for managing the Docker development environment
 
-.PHONY: help start stop restart logs test install shell clean status build up down ps test-env test-api test-db test-redis test-all
+.PHONY: help start stop restart logs test install shell clean status up down ps test-env test-api test-db test-redis test-all
 
 # Default target
 help: ## Show this help message
@@ -40,10 +40,6 @@ logs: ## Show container logs (use: make logs SERVICE=nextcloud)
 	@./docker/docker-dev.sh logs $(SERVICE)
 
 # Development tasks
-build: ## Build Docker images
-	@echo "🔨 Building Docker images..."
-	docker compose build --no-cache
-
 install: ## Install PHP dependencies
 	@echo "📦 Installing PHP dependencies..."
 	@./docker/docker-dev.sh install
@@ -202,7 +198,7 @@ health: ## Check environment health
 	@make test-all
 
 # Development workflow
-setup: build up install ## Complete setup (build, start, install dependencies)
+setup: up install ## Complete setup (start, install dependencies)
 	@echo "🎉 Setup completed! Environment is ready for development."
 
 reset: down clean setup ## Reset everything and start fresh

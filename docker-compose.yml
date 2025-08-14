@@ -2,11 +2,9 @@
 # Uses Docker Compose v2 syntax
 
 services:
-  # Nextcloud with API Extension
+  # Nextcloud with API Extension (using official image)
   nextcloud:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: nextcloud:25-apache
     container_name: nextcloud-api-ext
     restart: unless-stopped
     ports:
@@ -23,35 +21,10 @@ services:
       - NEXTCLOUD_APPS_ENABLE=nextcloud-api-ext
     volumes:
       # Mount source code for development (read-only for app files)
-      - .:/var/www/html/apps/nextcloud-api-ext:ro
-      # Mount Nextcloud source (will be downloaded)
-      - nextcloud_data:/var/www/html
+      - .:/var/www/html/custom_apps/nextcloud-api-ext:ro
       # Persistent data
       - ./.data/nextcloud:/var/www/html/data
       - ./.data/config:/var/www/html/config
-      - ./.data/custom_apps:/var/www/html/custom_apps
-      - ./.data/themes:/var/www/html/themes
-      - ./.data/3rdparty:/var/www/html/3rdparty
-      - ./.data/core:/var/www/html/core
-      - ./.data/lib:/var/www/html/lib
-      - ./.data/ocs:/var/www/html/ocs
-      - ./.data/ocs-provider:/var/www/html/ocs-provider
-      - ./.data/resources:/var/www/html/resources
-      - ./.data/settings:/var/www/html/settings
-      - ./.data/updater:/var/www/html/updater
-      - ./.data/version.php:/var/www/html/version.php
-      - ./.data/index.php:/var/www/html/index.php
-      - ./.data/remote.php:/var/www/html/remote.php
-      - ./.data/public.php:/var/www/html/public.php
-      - ./.data/status.php:/var/www/html/status.php
-      - ./.data/console.php:/var/www/html/console.php
-      - ./.data/cron.php:/var/www/html/cron.php
-      - ./.data/occ:/var/www/html/occ
-      - ./.data/updater:/var/www/html/updater
-      - ./.data/version.php:/var/www/html/version.php
-      - ./.data/robots.txt:/var/www/html/robots.txt
-      - ./.data/.htaccess:/var/www/html/.htaccess
-      - ./.data/.user.ini:/var/www/html/.user.ini
     depends_on:
       - db
       - redis
