@@ -1,0 +1,296 @@
+/**
+ * Admin interface styles for Nextcloud API Extension
+ */
+
+#nextcloud-api-ext-admin {
+	max-width: 800px;
+	margin: 0 auto;
+	padding: 20px;
+}
+
+.api-status {
+	margin-bottom: 30px;
+	padding: 15px;
+	background: #f8f9fa;
+	border-radius: 8px;
+	border-left: 4px solid #007cba;
+}
+
+.status-indicator {
+	font-weight: bold;
+}
+
+.status-enabled {
+	color: #28a745;
+}
+
+.status-disabled {
+	color: #dc3545;
+}
+
+.status-loading {
+	color: #6c757d;
+}
+
+.api-config {
+	margin-bottom: 30px;
+}
+
+.form-group {
+	margin-bottom: 20px;
+}
+
+.form-group label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 5px;
+	color: #333;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group textarea {
+	width: 100%;
+	padding: 8px 12px;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	font-size: 14px;
+	box-sizing: border-box;
+}
+
+.form-group input[type="checkbox"] {
+	margin-right: 8px;
+}
+
+.form-group .description {
+	font-size: 12px;
+	color: #666;
+	margin-top: 5px;
+	margin-bottom: 0;
+}
+
+.form-actions {
+	margin-top: 25px;
+	padding-top: 20px;
+	border-top: 1px solid #eee;
+}
+
+.btn {
+	padding: 8px 16px;
+	border: none;
+	border-radius: 4px;
+	font-size: 14px;
+	cursor: pointer;
+	margin-right: 10px;
+	text-decoration: none;
+	display: inline-block;
+}
+
+.btn-primary {
+	background-color: #007cba;
+	color: white;
+}
+
+.btn-primary:hover {
+	background-color: #005a87;
+}
+
+.btn-secondary {
+	background-color: #6c757d;
+	color: white;
+}
+
+.btn-secondary:hover {
+	background-color: #545b62;
+}
+
+.btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.api-stats {
+	margin-bottom: 30px;
+	padding: 20px;
+	background: #f8f9fa;
+	border-radius: 8px;
+}
+
+.stats-container {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 15px;
+	margin-top: 15px;
+}
+
+.stat-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px;
+	background: white;
+	border-radius: 4px;
+	border: 1px solid #e9ecef;
+}
+
+.stat-label {
+	font-weight: 500;
+	color: #495057;
+}
+
+.stat-value {
+	font-weight: bold;
+	color: #007cba;
+}
+
+.api-documentation {
+	background: #f8f9fa;
+	padding: 20px;
+	border-radius: 8px;
+}
+
+.doc-section {
+	margin-bottom: 25px;
+}
+
+.doc-section h4 {
+	margin-bottom: 10px;
+	color: #333;
+	border-bottom: 2px solid #007cba;
+	padding-bottom: 5px;
+}
+
+.doc-section h5 {
+	margin: 15px 0 10px 0;
+	color: #495057;
+}
+
+.doc-section code {
+	display: block;
+	background: #e9ecef;
+	padding: 10px;
+	border-radius: 4px;
+	font-family: 'Courier New', monospace;
+	margin: 10px 0;
+	border-left: 3px solid #007cba;
+}
+
+.doc-section ul {
+	margin: 10px 0;
+	padding-left: 20px;
+}
+
+.doc-section li {
+	margin-bottom: 5px;
+}
+
+.doc-section strong {
+	color: #007cba;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+	#nextcloud-api-ext-admin {
+		padding: 10px;
+	}
+	
+	.stats-container {
+		grid-template-columns: 1fr;
+	}
+	
+	.form-actions {
+		text-align: center;
+	}
+	
+	.btn {
+		display: block;
+		width: 100%;
+		margin-bottom: 10px;
+		margin-right: 0;
+	}
+}
+
+/* Loading states */
+.loading {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+/* Success/Error messages */
+.message {
+	padding: 10px 15px;
+	border-radius: 4px;
+	margin: 10px 0;
+}
+
+.message.success {
+	background-color: #d4edda;
+	border: 1px solid #c3e6cb;
+	color: #155724;
+}
+
+.message.error {
+	background-color: #f8d7da;
+	border: 1px solid #f5c6cb;
+	color: #721c24;
+}
+
+/* Form validation */
+.form-group.error input {
+	border-color: #dc3545;
+}
+
+.form-group.error .error-message {
+	color: #dc3545;
+	font-size: 12px;
+	margin-top: 5px;
+}
+
+/* Accessibility improvements */
+.form-group input:focus,
+.form-group textarea:focus {
+	outline: none;
+	border-color: #007cba;
+	box-shadow: 0 0 0 2px rgba(0, 124, 186, 0.25);
+}
+
+.btn:focus {
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(0, 124, 186, 0.25);
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+	#nextcloud-api-ext-admin {
+		background: #1a1a1a;
+		color: #e0e0e0;
+	}
+	
+	.form-group label {
+		color: #e0e0e0;
+	}
+	
+	.form-group input[type="text"],
+	.form-group input[type="number"],
+	.form-group textarea {
+		background: #2a2a2a;
+		border-color: #444;
+		color: #e0e0e0;
+	}
+	
+	.api-status,
+	.api-stats,
+	.api-documentation {
+		background: #2a2a2a;
+	}
+	
+	.stat-item {
+		background: #1a1a1a;
+		border-color: #444;
+	}
+	
+	.doc-section code {
+		background: #2a2a2a;
+		color: #e0e0e0;
+	}
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<info>
+	<id>nextcloud-api-ext</id>
+	<name>Nextcloud API Extension</name>
+	<description>Extends Nextcloud REST API to provide advanced search capabilities for user tables</description>
+	<version>1.0.0</version>
+	<licence>AGPL</licence>
+	<author>Nextcloud API Extension Team</author>
+	<namespace>OCA\NextcloudApiExt</namespace>
+	<category>tools</category>
+	<bugs>https://github.com/nextcloud/nextcloud-api-ext/issues</bugs>
+	<homepage>https://github.com/nextcloud/nextcloud-api-ext</homepage>
+	<repository type="git">https://github.com/nextcloud/nextcloud-api-ext.git</repository>
+	<dependencies>
+		<nextcloud min-version="25" max-version="28"/>
+		<php min-version="8.1"/>
+	</dependencies>
+	<background-jobs>
+		<job>OCA\NextcloudApiExt\BackgroundJob\CleanupCacheJob</job>
+	</background-jobs>
+</info>

@@ -1,0 +1,156 @@
+FROM nextcloud:25-apache
+
+# Install additional dependencies for development
+RUN apt-get update && apt-get install -y \
+    git \
+    unzip \
+    vim \
+    nano \
+    curl \
+    wget \
+    htop \
+    supervisor \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Composer
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+# Install additional PHP extensions for development
+RUN apt-get update && apt-get install -y \
+    libzip-dev \
+    && docker-php-ext-install zip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /var/www/html
+
+# Copy the app to the apps directory
+COPY . /var/www/html/apps/nextcloud-api-ext/
+
+# Set proper permissions
+RUN chown -R www-data:www-data /var/www/html/apps/nextcloud-api-ext \
+    && chmod -R 755 /var/www/html/apps/nextcloud-api-ext
+
+# Install PHP dependencies (including dev dependencies for development)
+RUN cd /var/www/html/apps/nextcloud-api-ext \
+    && composer install --optimize-autoloader --no-interaction
+
+# Create necessary directories
+RUN mkdir -p /var/www/html/config /var/www/html/data
+
+# Create development configuration
+RUN echo '<?php\n\
+$CONFIG = array (\n\
+  "debug" => true,\n\
+  "loglevel" => 0,\n\
+  "log_type" => "file",\n\
+  "logfile" => "/var/www/html/data/nextcloud.log",\n\
+  "logrotate_size" => 104857600,\n\
+  "enable_previews" => true,\n\
+  "preview_max_memory" => 2048,\n\
+  "filesystem_check_changes" => 1,\n\
+  "part_file_in_storage" => true,\n\
+  "updater.release.channel" => "daily",\n\
+  "updater.secret" => "your-secret-here",\n\
+  "maintenance" => false,\n\
+  "theme" => "",\n\
+  "knowledgebaseenabled" => true,\n\
+  "allow_user_to_change_mail_address" => true,\n\
+  "mail_smtpmode" => "smtp",\n\
+  "mail_smtphost" => "mailhog",\n\
+  "mail_smtpport" => "1025",\n\
+  "mail_smtptimeout" => 10,\n\
+  "mail_smtpsecure" => "",\n\
+  "mail_smtpauth" => false,\n\
+  "mail_smtpauthtype" => "LOGIN",\n\
+  "mail_from_address" => "nextcloud",\n\
+  "mail_domain" => "localhost",\n\
+  "mail_smtpname" => "",\n\
+  "mail_smtppassword" => "",\n\
+  "redis" => array (\n\
+    "host" => "redis",\n\
+    "port" => 6379,\n\
+  ),\n\
+);\n\
+' > /var/www/html/config/config.php
+
+# Create a script to enable the app on startup
+RUN echo '#!/bin/bash\n\
+# Wait for Nextcloud to be ready\n\
+until php occ status --output=json | grep -q "installed.*true"; do\n\
+    echo "Waiting for Nextcloud to be ready..."\n\
+    sleep 5\n\
+done\n\
+\n\
+# Enable the app\n\
+php occ app:enable nextcloud-api-ext\n\
+echo "Nextcloud API Extension enabled successfully!"\n\
+\n\
+# Create test users for development\n\
+php occ user:add testuser1 --password-from-env || echo "User testuser1 already exists"\n\
+php occ user:add testuser2 --password-from-env || echo "User testuser2 already exists"\n\
+php occ user:add testuser3 --password-from-env || echo "User testuser3 already exists"\n\
+\n\
+# Create test groups\n\
+php occ group:add testgroup1 || echo "Group testgroup1 already exists"\n\
+php occ group:add testgroup2 || echo "Group testgroup2 already exists"\n\
+\n\
+# Add users to groups\n\
+php occ group:adduser testgroup1 testuser1 || echo "User already in group"\n\
+php occ group:adduser testgroup1 testuser2 || echo "User already in group"\n\
+php occ group:adduser testgroup2 testuser2 || echo "User already in group"\n\
+php occ group:adduser testgroup2 testuser3 || echo "User already in group"\n\
+\n\
+echo "Development setup completed!"\n\
+' > /usr/local/bin/enable-app.sh \
+    && chmod +x /usr/local/bin/enable-app.sh
+
+# Add the enable script to the entrypoint
+RUN echo '#!/bin/bash\n\
+# Start the original entrypoint in background\n\
+/entrypoint.sh "$@" &\n\
+ENTRYPOINT_PID=$!\n\
+\n\
+# Wait a bit for Nextcloud to start\n\
+sleep 30\n\
+\n\
+# Enable our app\n\
+/usr/local/bin/enable-app.sh\n\
+\n\
+# Wait for the entrypoint process\n\
+wait $ENTRYPOINT_PID\n\
+' > /usr/local/bin/start-with-app.sh \
+    && chmod +x /usr/local/bin/start-with-app.sh
+
+# Create a development helper script
+RUN echo '#!/bin/bash\n\
+echo "Nextcloud API Extension Development Environment"\n\
+echo "=============================================="\n\
+echo ""\n\
+echo "Services:"\n\
+echo "- Nextcloud: http://localhost:8080 (admin/admin)"\n\
+echo "- phpMyAdmin: http://localhost:8081 (nextcloud/nextcloud)"\n\
+echo "- Redis Commander: http://localhost:8082"\n\
+echo "- MailHog: http://localhost:8025"\n\
+echo "- Elasticsearch: http://localhost:9200"\n\
+echo "- Kibana: http://localhost:5601"\n\
+echo ""\n\
+echo "API Endpoints:"\n\
+echo "- Search: http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/search"\n\
+echo "- Count: http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/count"\n\
+echo "- Fields: http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/fields"\n\
+echo ""\n\
+echo "Test Users:"\n\
+echo "- testuser1 (password: testuser1)"\n\
+echo "- testuser2 (password: testuser2)"\n\
+echo "- testuser3 (password: testuser3)"\n\
+echo ""\n\
+echo "Test Groups:"\n\
+echo "- testgroup1 (testuser1, testuser2)"\n\
+echo "- testgroup2 (testuser2, testuser3)"\n\
+' > /usr/local/bin/dev-info.sh \
+    && chmod +x /usr/local/bin/dev-info.sh
+
+# Use our custom entrypoint
+ENTRYPOINT ["/usr/local/bin/start-with-app.sh"]
+CMD ["apache2-foreground"]
