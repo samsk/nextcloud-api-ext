@@ -7,22 +7,22 @@ A Nextcloud app that extends the REST API to provide advanced search capabilitie
 - **Advanced User Search**: Search users by name, email, phone number, and other fields
 - **Phone Number Search**: Intelligent phone number normalization and partial matching
 - **Flexible Filtering**: Filter by groups, account status, last login date, and more
-- **Security & Permissions**: Configurable access control with admin-only default
+- **Security & Permissions**: Simple, secure access control through group membership
 - **Rate Limiting**: Built-in rate limiting to prevent abuse
 - **Caching**: Intelligent caching for improved performance
-- **Admin Interface**: Easy-to-use configuration panel
 - **API Documentation**: Built-in API documentation and testing tools
 
 ## Requirements
 
 ### For Production
-- Nextcloud 25+ 
+- Nextcloud 27+ 
 - PHP 8.1+
-- Database: MySQL 8.0+/PostgreSQL 12+/SQLite 3.8+
+- Database: MySQL 8.0+/PostgreSQL 14+/SQLite 3.8+
+- Redis 7+ (recommended for caching)
 
 ### For Development (Docker)
-- Docker 20.10+
-- Docker Compose 2.0+
+- Docker 24.0+
+- Docker Compose 2.20+
 - 4GB RAM minimum
 - 10GB free disk space
 
@@ -54,35 +54,27 @@ app
 
 ## Configuration
 
-### Admin Settings
-
-1. Go to Settings → Admin → Nextcloud API Extension
-2. Configure the following options:
-
-#### API Access
-- **Enable API**: Toggle the API on/off
-- **Allowed Users**: Comma-separated list of users with API access
-- **Allowed Groups**: Comma-separated list of groups with API access
-
-#### Security
-- **Rate Limit**: Maximum requests per time window (default: 100)
-- **Rate Limit Window**: Time window in seconds (default: 3600)
-- **Restricted Fields**: Fields to hide from non-admin users
-- **API Keys**: Comma-separated list of API keys for programmatic access
-- **Audit Logging**: Enable/disable access logging
-
-#### Features
-- **Phone Search**: Enable/disable phone number search functionality
+Access to the API is controlled through group membership. There are no configurable settings - this is by design to ensure security and simplicity.
 
 ## API Usage
 
-### Authentication
+### Authentication and Permissions
 
-The API requires authentication. Users must either:
-- Be an admin
-- Be in an allowed group
-- Be in the allowed users list
-- Provide a valid API key
+The API requires authentication and proper permissions. Access is granted to users who are either:
+- Nextcloud administrators, or
+- Members of the 'api-ext' group
+
+This permission system is hardcoded for security and cannot be changed through the admin interface. To grant a user access to the API:
+
+1. Create the 'api-ext' group in Nextcloud if it doesn't exist:
+   ```bash
+   sudo -u www-data php occ group:add api-ext
+   ```
+
+2. Add users to the group:
+   ```bash
+   sudo -u www-data php occ group:adduser api-ext username
+   ```
 
 ### Endpoints
 
@@ -206,7 +198,7 @@ The phone search functionality supports:
 
 ### Docker Development Environment (Recommended)
 
-The easiest way to develop and test the app is using the provided Docker environment with Make:
+The easiest way to develop and test the app is using the provided Docker environment with Make. The environment uses Docker Compose V2 (note: uses `docker compose`, not `docker-compose`):
 
 1. **Start the development environment:**
    ```bash
@@ -217,6 +209,7 @@ The easiest way to develop and test the app is using the provided Docker environ
    - URL: http://localhost:8080
    - Admin: admin / admin_password
    - Database: nextcloud / nextcloud_password
+   - Redis: Running on default port (6379)
 
 3. **Run all tests:**
    ```bash
@@ -289,9 +282,6 @@ nextcloud-api-ext/
 │   ├── Service/           # Business logic
 │   ├── Db/               # Database layer
 │   └── AppInfo/          # App bootstrap
-├── templates/             # Admin interface templates
-├── js/                   # Frontend JavaScript
-├── css/                  # Stylesheets
 ├── tests/                # Unit and integration tests
 ├── docker/               # Docker configuration files
 │   ├── nginx.conf        # Nginx configuration
@@ -349,9 +339,9 @@ make db-restore FILE=backup.sql # Restore database
 
 ### Access Control
 
-- Admin-only access by default
-- Configurable user and group permissions
-- API key authentication support
+- Access granted to administrators and 'api-ext' group members
+- Simple, secure permission model
+- No configurable permissions (for security)
 - Rate limiting to prevent abuse
 
 ### Data Protection
@@ -374,9 +364,11 @@ make db-restore FILE=backup.sql # Restore database
 ### Common Issues
 
 1. **API returns 403 Forbidden**
-   - Check if user has proper permissions
+   - Check if user is an administrator or member of the 'api-ext' group
    - Verify API is enabled in admin settings
    - Check rate limiting settings
+   - Run `sudo -u www-data php occ group:list` to verify the 'api-ext' group exists
+   - Run `sudo -u www-data php occ user:info username` to check user's group membership
 
 2. **Phone search not working**
    - Ensure phone search is enabled in settings
@@ -412,6 +404,13 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 This project is licensed under the AGPL-3.0 License - see the [LICENSE](LICENSE) file for details.
 
 ## Changelog
+
+### Version 1.1.0 (Latest)
+- Updated to support Nextcloud 27+
+- Added Redis 7 support for improved caching
+- Enhanced security features
+- Performance improvements
+- Bug fixes and stability improvements
 
 ### Version 1.0.0
 - Initial release

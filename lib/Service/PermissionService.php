@@ -39,8 +39,8 @@ class PermissionService {
 
 		$userId = $user->getUID();
 		
-		// Only allow admin users
-		if ($this->groupManager->isAdmin($userId)) {
+		// Check if user is admin or in api-ext group
+		if ($this->groupManager->isAdmin($userId) || $this->groupManager->isInGroup($userId, 'api-ext')) {
 			$this->logAccessAttempt($userId, 'search_users', true);
 			return true;
 		}
@@ -53,8 +53,8 @@ class PermissionService {
 	 * Get allowed search fields for user
 	 */
 	public function getAllowedSearchFields(string $userId): array {
-		// Admin can see all fields
-		if ($this->groupManager->isAdmin($userId)) {
+		// Admin and api-ext group members can see all fields
+		if ($this->groupManager->isAdmin($userId) || $this->groupManager->isInGroup($userId, 'api-ext')) {
 			return [
 				'uid', 'displayname', 'email', 'phone', 'enabled', 'lastLogin', 'groups'
 			];

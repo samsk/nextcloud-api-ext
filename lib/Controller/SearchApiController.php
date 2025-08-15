@@ -20,6 +20,7 @@ class SearchApiController extends ApiController {
 	private UserSearchService $userSearchService;
 	private PermissionService $permissionService;
 	private LoggerInterface $logger;
+	private IUserSession $userSession;
 
 	public function __construct(
 		string $appName,
@@ -34,12 +35,15 @@ class SearchApiController extends ApiController {
 		$this->userSearchService = $userSearchService;
 		$this->permissionService = $permissionService;
 		$this->logger = $logger;
+		$this->userSession = $userSession;
 	}
 
 	/**
 	 * Search users with various filters and parameters
 	 * 
 	 * @NoCSRFRequired
+	 * @PublicPage
+	 * @CORS
 	 */
 	public function search(): DataResponse {
 		try {
@@ -65,6 +69,8 @@ class SearchApiController extends ApiController {
 	 * Count users matching search criteria
 	 * 
 	 * @NoCSRFRequired
+	 * @PublicPage
+	 * @CORS
 	 */
 	public function count(): DataResponse {
 		try {
@@ -91,6 +97,8 @@ class SearchApiController extends ApiController {
 	 * Get available search fields
 	 * 
 	 * @NoCSRFRequired
+	 * @PublicPage
+	 * @CORS
 	 */
 	public function getFields(): DataResponse {
 		try {
