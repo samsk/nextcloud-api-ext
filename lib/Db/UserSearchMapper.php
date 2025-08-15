@@ -51,23 +51,15 @@ class UserSearchMapper {
 	 * Format user data for API response
 	 */
 	private function formatUserData(array $row): array {
+		$accountData = json_decode($row['data'] ?? '{}', true) ?: [];
+		
 		$user = [
 			'uid' => $row['uid'],
 			'displayName' => $row['displayname'] ?? '',
-			'email' => $row['email'] ?? '',
-			'enabled' => (bool) ($row['enabled'] ?? true),
-			'lastLogin' => $row['last_login'] ? date('c', strtotime($row['last_login'])) : null,
+			'email' => $accountData['email']['value'] ?? '',
+			'phone' => $accountData['phone']['value'] ?? '',
+			'enabled' => true // Always enabled since we can't filter disabled users
 		];
-
-		// Add phone if available
-		if (isset($row['phone']) && !empty($row['phone'])) {
-			$user['phone'] = $row['phone'];
-		}
-
-		// Add groups if available
-		if (isset($row['groups'])) {
-			$user['groups'] = $this->parseGroups($row['groups']);
-		}
 
 		return $user;
 	}

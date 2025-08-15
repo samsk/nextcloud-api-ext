@@ -151,26 +151,24 @@ class UserSearchService {
 		$query = $this->db->getQueryBuilder();
 		
 		// Base query
-		$query->select(
-			'u.uid',
-			'u.displayname',
-			'a.data',
-			'COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\')), \'\') as email',
-			'COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\')), \'\') as phone'
-		)
-		->from('users', 'u')
-		->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
+		$query->select('u.uid', 'u.displayname', 'a.data')
+			->from('users', 'u')
+			->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
 
-		// No additional fields needed
-
-		// Apply filters
-		$this->applyFilters($query, $params);
-
-		// Apply sorting
-		$this->applySorting($query, $params);
+		// Basic text search on uid and displayname
+		if (!empty($params['query'])) {
+			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
+			$orConditions = $query->expr()->orX();
+			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
+			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
+			$query->andWhere($orConditions);
+		}
 
 		// Apply pagination
-		$this->applyPagination($query, $params);
+		$limit = $params['limit'] ?? 25;
+		$offset = $params['offset'] ?? 0;
+		$query->setMaxResults($limit)
+			->setFirstResult($offset);
 
 		return $query;
 	}
@@ -185,8 +183,14 @@ class UserSearchService {
 			->from('users', 'u')
 			->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
 
-		// Apply same filters as search
-		$this->applyFilters($query, $params);
+		// Basic text search on uid and displayname
+		if (!empty($params['query'])) {
+			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
+			$orConditions = $query->expr()->orX();
+			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
+			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
+			$query->andWhere($orConditions);
+		}
 
 		return $query;
 	}
@@ -202,8 +206,9 @@ class UserSearchService {
 			$orConditions = $query->expr()->orX();
 			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
 			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->like(
-				'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))',
+			$orConditions->add($query->expr()->comparison(
+				$query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))'),
+				'LIKE',
 				$query->createNamedParameter($searchTerm)
 			));
 			
@@ -215,8 +220,9 @@ class UserSearchService {
 			$phoneTerm = $this->normalizePhoneNumber($params['phone']);
 			$phoneSearch = '%' . $this->db->escapeLikeParameter($phoneTerm) . '%';
 			
-			$query->andWhere($query->expr()->like(
-				'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))',
+			$query->andWhere($query->expr()->comparison(
+				$query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))'),
+				'LIKE',
 				$query->createNamedParameter($phoneSearch)
 			));
 		}
@@ -263,8 +269,8 @@ class UserSearchService {
 		// Map sort fields to actual database columns
 		$fieldMap = [
 			'displayname' => 'u.displayname',
-			'email' => 'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))',
-			'phone' => 'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))',
+			'email' => $query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))'),
+			'phone' => $query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))'),
 			'uid' => 'u.uid'
 		];
 
