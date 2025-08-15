@@ -2,7 +2,7 @@
 # Uses Docker Compose v2 syntax
 
 services:
-  # Nextcloud with API Extension (using custom image with fixed permissions)
+  # Nextcloud with API Extension
   nextcloud:
     image: nextcloud:25-apache
     restart: unless-stopped
@@ -16,17 +16,19 @@ services:
       - NEXTCLOUD_ADMIN_USER=admin
       - NEXTCLOUD_ADMIN_PASSWORD=admin_password
       - NEXTCLOUD_TRUSTED_DOMAINS=localhost,127.0.0.1,nextcloud.local
-      - NEXTCLOUD_APPS_INSTALL=nextcloud-api-ext
-      - NEXTCLOUD_APPS_ENABLE=nextcloud-api-ext
       - NEXTCLOUD_APPS_DISABLE=updatenotification
     volumes:
       # Persistent data
       - ./.data/nextcloud:/var/www/html/data
       - ./.data/config:/var/www/html/config
       - ./.data/custom_apps:/var/www/html/custom_apps
-      # Mount source code for development (read-only for app files)
-      - .:/var/www/html/custom_apps/nextcloud-api-ext:ro
-    # Remove user specification to let Nextcloud handle permissions internally
+      # Mount only necessary app directories for development
+      - ./appinfo:/var/www/html/custom_apps/nextcloud-api-ext/appinfo:ro
+      - ./lib:/var/www/html/custom_apps/nextcloud-api-ext/lib:ro
+      - ./css:/var/www/html/custom_apps/nextcloud-api-ext/css:ro
+      - ./js:/var/www/html/custom_apps/nextcloud-api-ext/js:ro
+      - ./templates:/var/www/html/custom_apps/nextcloud-api-ext/templates:ro
+      #- ./composer.json:/var/www/html/custom_apps/nextcloud-api-ext/composer.json:ro
     depends_on:
       - db
       - redis

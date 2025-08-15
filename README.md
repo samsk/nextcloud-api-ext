@@ -47,7 +47,7 @@ A Nextcloud app that extends the REST API to provide advanced search capabilitie
    - Find "Nextcloud API Extension" and click "Enable"
 
 ### App Store Installation
-
+app
 1. Go to Settings → Apps in your Nextcloud instance
 2. Search for "Nextcloud API Extension"
 3. Click "Install" and then "Enable"

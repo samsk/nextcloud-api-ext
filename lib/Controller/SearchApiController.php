@@ -11,7 +11,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
-use OCP\ILogger;
+use Psr\Log\LoggerInterface;
 
 /**
  * API controller for user search functionality
@@ -19,7 +19,7 @@ use OCP\ILogger;
 class SearchApiController extends ApiController {
 	private UserSearchService $userSearchService;
 	private PermissionService $permissionService;
-	private ILogger $logger;
+	private LoggerInterface $logger;
 
 	public function __construct(
 		string $appName,
@@ -27,7 +27,7 @@ class SearchApiController extends ApiController {
 		IUserSession $userSession,
 		UserSearchService $userSearchService,
 		PermissionService $permissionService,
-		ILogger $logger
+		LoggerInterface $logger
 	) {
 		parent::__construct($appName, $request);
 		
@@ -39,9 +39,7 @@ class SearchApiController extends ApiController {
 	/**
 	 * Search users with various filters and parameters
 	 * 
-	 * @NoAdminRequired
 	 * @NoCSRFRequired
-	 * @PublicPage
 	 */
 	public function search(): DataResponse {
 		try {
@@ -66,9 +64,7 @@ class SearchApiController extends ApiController {
 	/**
 	 * Count users matching search criteria
 	 * 
-	 * @NoAdminRequired
 	 * @NoCSRFRequired
-	 * @PublicPage
 	 */
 	public function count(): DataResponse {
 		try {
@@ -94,11 +90,9 @@ class SearchApiController extends ApiController {
 	/**
 	 * Get available search fields
 	 * 
-	 * @NoAdminRequired
 	 * @NoCSRFRequired
-	 * @PublicPage
 	 */
-	public function fields(): DataResponse {
+	public function getFields(): DataResponse {
 		try {
 			// Check permissions
 			if (!$this->permissionService->canSearchUsers()) {

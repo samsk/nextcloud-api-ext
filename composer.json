@@ -1,7 +1,7 @@
 {
 	"name": "nextcloud/nextcloud-api-ext",
 	"description": "Extends Nextcloud REST API to provide advanced search capabilities for user tables",
-	"type": "library",
+	"type": "project",
 	"license": "AGPL-3.0",
 	"authors": [
 		{
@@ -15,20 +15,5 @@
 	"require-dev": {
 		"phpunit/phpunit": "^9.0",
 		"psalm/phar": "^5.0"
-	},
-	"autoload": {
-		"psr-4": {
-			"OCA\\NextcloudApiExt\\": "lib/"
-		}
-	},
-	"autoload-dev": {
-		"psr-4": {
-			"OCA\\NextcloudApiExt\\Tests\\": "tests/"
-		}
-	},
-	"scripts": {
-		"test": "phpunit",
-		"test:unit": "phpunit --testsuite=Unit",
-		"test:integration": "phpunit --testsuite=Integration"
 	}
 }

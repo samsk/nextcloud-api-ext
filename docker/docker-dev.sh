@@ -131,7 +131,7 @@ shell() {
     if [ -n "$1" ]; then
         docker compose exec "$1" bash
     else
-        docker compose exec nextcloud bash
+        docker compose exec -u 33 nextcloud bash
     fi
 }
 

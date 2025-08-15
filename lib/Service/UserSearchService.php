@@ -7,8 +7,10 @@ namespace OCA\NextcloudApiExt\Service;
 use OCA\NextcloudApiExt\Db\UserSearchMapper;
 use OCP\IDBConnection;
 use OCP\ICacheFactory;
-use OCP\ILogger;
-use Doctrine\DBAL\Query\QueryBuilder;
+use Psr\Log\LoggerInterface;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 
 /**
  * Service for user search operations
@@ -16,25 +18,26 @@ use Doctrine\DBAL\Query\QueryBuilder;
 class UserSearchService {
 	private IDBConnection $db;
 	private ICacheFactory $cacheFactory;
-	private ILogger $logger;
+	private LoggerInterface $logger;
 	private UserSearchMapper $mapper;
 
 	public function __construct(
 		IDBConnection $db,
 		ICacheFactory $cacheFactory,
-		ILogger $logger
+		LoggerInterface $logger,
+		UserSearchMapper $mapper
 	) {
 		$this->db = $db;
 		$this->cacheFactory = $cacheFactory;
 		$this->logger = $logger;
-		$this->mapper = new UserSearchMapper($db);
+		$this->mapper = $mapper;
 	}
 
 	/**
 	 * Search users with various filters
 	 */
 	public function searchUsers(array $params): array {
-		$cache = $this->cacheFactory->create('nextcloud-api-ext');
+		$cache = $this->cacheFactory->createDistributed('nextcloud-api-ext');
 		$cacheKey = 'search_' . md5(serialize($params));
 		
 		// Try cache first
@@ -68,7 +71,7 @@ class UserSearchService {
 	 * Count users matching search criteria
 	 */
 	public function countUsers(array $params): int {
-		$cache = $this->cacheFactory->create('nextcloud-api-ext');
+		$cache = $this->cacheFactory->createDistributed('nextcloud-api-ext');
 		$cacheKey = 'count_' . md5(serialize($params));
 		
 		// Try cache first
@@ -144,17 +147,21 @@ class UserSearchService {
 	/**
 	 * Build search query with filters
 	 */
-	private function buildSearchQuery(array $params): QueryBuilder {
+	private function buildSearchQuery(array $params): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
 		
 		// Base query
-		$query->select('u.uid', 'u.displayname', 'u.email', 'u.enabled', 'u.last_login')
-			->from('users', 'u')
-			->leftJoin('u', 'preferences', 'p', 'u.uid = p.userid AND p.appid = :appid')
-			->setParameter('appid', 'settings');
+		$query->select(
+			'u.uid',
+			'u.displayname',
+			'a.data',
+			'COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\')), \'\') as email',
+			'COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\')), \'\') as phone'
+		)
+		->from('users', 'u')
+		->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
 
-		// Add phone field if available
-		$query->addSelect('COALESCE(p.configvalue, \'\') as phone');
+		// No additional fields needed
 
 		// Apply filters
 		$this->applyFilters($query, $params);
@@ -171,13 +178,12 @@ class UserSearchService {
 	/**
 	 * Build count query
 	 */
-	private function buildCountQuery(array $params): QueryBuilder {
+	private function buildCountQuery(array $params): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
 		
 		$query->select($query->func()->count('u.uid'))
 			->from('users', 'u')
-			->leftJoin('u', 'preferences', 'p', 'u.uid = p.userid AND p.appid = :appid')
-			->setParameter('appid', 'settings');
+			->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
 
 		// Apply same filters as search
 		$this->applyFilters($query, $params);
@@ -188,15 +194,18 @@ class UserSearchService {
 	/**
 	 * Apply search filters to query
 	 */
-	private function applyFilters(QueryBuilder $query, array $params): void {
+	private function applyFilters(IQueryBuilder $query, array $params): void {
 		// Text search across multiple fields
 		if (!empty($params['query'])) {
 			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
 			
 			$orConditions = $query->expr()->orX();
 			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->like('u.email', $query->createNamedParameter($searchTerm)));
 			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
+			$orConditions->add($query->expr()->like(
+				'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))',
+				$query->createNamedParameter($searchTerm)
+			));
 			
 			$query->andWhere($orConditions);
 		}
@@ -206,7 +215,10 @@ class UserSearchService {
 			$phoneTerm = $this->normalizePhoneNumber($params['phone']);
 			$phoneSearch = '%' . $this->db->escapeLikeParameter($phoneTerm) . '%';
 			
-			$query->andWhere($query->expr()->like('p.configvalue', $query->createNamedParameter($phoneSearch)));
+			$query->andWhere($query->expr()->like(
+				'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))',
+				$query->createNamedParameter($phoneSearch)
+			));
 		}
 
 		// Account status filter
@@ -244,16 +256,15 @@ class UserSearchService {
 	/**
 	 * Apply sorting to query
 	 */
-	private function applySorting(QueryBuilder $query, array $params): void {
+	private function applySorting(IQueryBuilder $query, array $params): void {
 		$sortField = $params['sort'] ?? 'displayname';
 		$sortOrder = $params['order'] ?? 'asc';
 
 		// Map sort fields to actual database columns
 		$fieldMap = [
 			'displayname' => 'u.displayname',
-			'email' => 'u.email',
-			'phone' => 'p.configvalue',
-			'lastLogin' => 'u.last_login',
+			'email' => 'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))',
+			'phone' => 'JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))',
 			'uid' => 'u.uid'
 		];
 
@@ -265,7 +276,7 @@ class UserSearchService {
 	/**
 	 * Apply pagination to query
 	 */
-	private function applyPagination(QueryBuilder $query, array $params): void {
+	private function applyPagination(IQueryBuilder $query, array $params): void {
 		$limit = $params['limit'] ?? 25;
 		$offset = $params['offset'] ?? 0;
 
