@@ -4,7 +4,7 @@
 services:
   # Nextcloud with API Extension
   nextcloud:
-    image: nextcloud:25-apache
+    image: nextcloud:31-apache
     restart: unless-stopped
     ports:
       - "8080:80"
@@ -23,12 +23,8 @@ services:
       - ./.data/config:/var/www/html/config
       - ./.data/custom_apps:/var/www/html/custom_apps
       # Mount only necessary app directories for development
-      - ./appinfo:/var/www/html/custom_apps/nextcloud-api-ext/appinfo:ro
-      - ./lib:/var/www/html/custom_apps/nextcloud-api-ext/lib:ro
-      - ./css:/var/www/html/custom_apps/nextcloud-api-ext/css:ro
-      - ./js:/var/www/html/custom_apps/nextcloud-api-ext/js:ro
-      - ./templates:/var/www/html/custom_apps/nextcloud-api-ext/templates:ro
-      #- ./composer.json:/var/www/html/custom_apps/nextcloud-api-ext/composer.json:ro
+      - ./appinfo:/var/www/html/custom_apps/nextcloud_api_ext/appinfo:ro
+      - ./lib:/var/www/html/custom_apps/nextcloud_api_ext/lib:ro
     depends_on:
       - db
       - redis

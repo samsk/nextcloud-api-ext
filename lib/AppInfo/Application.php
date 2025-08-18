@@ -20,7 +20,7 @@ use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
 class Application extends App implements IBootstrap {
-	public const APP_ID = 'nextcloud-api-ext';
+	public const APP_ID = 'nextcloud_api_ext';
 
 	public function __construct() {
 		parent::__construct(self::APP_ID);

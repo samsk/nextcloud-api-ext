@@ -15,8 +15,8 @@ A Nextcloud app that extends the REST API to provide advanced search capabilitie
 ## Requirements
 
 ### For Production
-- Nextcloud 27+ 
-- PHP 8.1+
+- Nextcloud 27-31 (supports Nextcloud 30+)
+- PHP 8.2-8.4
 - Database: MySQL 8.0+/PostgreSQL 14+/SQLite 3.8+
 - Redis 7+ (recommended for caching)
 
@@ -405,7 +405,13 @@ This project is licensed under the AGPL-3.0 License - see the [LICENSE](LICENSE)
 
 ## Changelog
 
-### Version 1.1.0 (Latest)
+### Version 1.2.0 (Latest)
+- **Nextcloud 30+ Compatibility**: Updated to support Nextcloud 27-31
+- **PHP 8.2+ Support**: Updated minimum PHP requirement to 8.2, supports up to PHP 8.4
+- **Updated Dependencies**: Upgraded to Doctrine DBAL ^4.0 and PHPUnit ^11.0
+- **Future-Ready**: Compatible with Nextcloud 30 and 31
+
+### Version 1.1.0
 - Updated to support Nextcloud 27+
 - Added Redis 7 support for improved caching
 - Enhanced security features
