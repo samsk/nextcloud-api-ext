@@ -51,15 +51,34 @@ class UserSearchMapper {
 	 * Format user data for API response
 	 */
 	private function formatUserData(array $row): array {
-		$accountData = json_decode($row['data'] ?? '{}', true) ?: [];
-		
 		$user = [
 			'uid' => $row['uid'],
 			'displayName' => $row['displayname'] ?? '',
-			'email' => $accountData['email']['value'] ?? '',
-			'phone' => $accountData['phone']['value'] ?? '',
-			'enabled' => true // Always enabled since we can't filter disabled users
 		];
+
+		// Add dynamic fields from accounts_data
+		$searchableFields = [
+			'email', 'phone', 'address', 'website', 'organisation', 'enabled'
+		];
+
+		foreach ($searchableFields as $fieldName) {
+			$alias = 'ad_' . $fieldName . '_value';
+			if (isset($row[$alias])) {
+				// Convert boolean fields
+				if ($fieldName === 'enabled') {
+					$user[$fieldName] = (bool) ($row[$alias] ?? true);
+				} else {
+					$user[$fieldName] = $row[$alias] ?? '';
+				}
+			} else {
+				// Set default values for missing fields
+				if ($fieldName === 'enabled') {
+					$user[$fieldName] = true;
+				} else {
+					$user[$fieldName] = '';
+				}
+			}
+		}
 
 		return $user;
 	}

@@ -27,7 +27,7 @@ class UserSearchServiceTest extends TestCase {
 		$this->logger = $this->createMock(ILogger::class);
 		$this->mapper = $this->createMock(UserSearchMapper::class);
 
-		$this->service = new UserSearchService($this->db, $this->cacheFactory, $this->logger);
+		$this->service = new UserSearchService($this->db, $this->cacheFactory, $this->logger, $this->mapper);
 	}
 
 	public function testGetSearchableFields(): void {
@@ -38,6 +38,10 @@ class UserSearchServiceTest extends TestCase {
 		$this->assertArrayHasKey('displayname', $fields);
 		$this->assertArrayHasKey('email', $fields);
 		$this->assertArrayHasKey('phone', $fields);
+		$this->assertArrayHasKey('address', $fields);
+		$this->assertArrayHasKey('website', $fields);
+		$this->assertArrayHasKey('twitter', $fields);
+		$this->assertArrayHasKey('organisation', $fields);
 		$this->assertArrayHasKey('enabled', $fields);
 		$this->assertArrayHasKey('lastLogin', $fields);
 		$this->assertArrayHasKey('groups', $fields);

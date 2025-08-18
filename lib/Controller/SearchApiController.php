@@ -134,28 +134,31 @@ class SearchApiController extends ApiController {
 			$params['fields'] = array_filter($fields, 'is_string');
 		}
 
-		// Group filters
-		$groups = $this->request->getParam('groups', []);
-		if (!empty($groups) && is_array($groups)) {
-			$params['groups'] = array_filter($groups, 'is_string');
-		}
-
-		// Account status filter
-		$enabled = $this->request->getParam('enabled');
-		if ($enabled !== null) {
-			$params['enabled'] = (bool) $enabled;
-		}
-
-		// Last login filter
-		$lastLogin = $this->request->getParam('lastLogin', '');
-		if (!empty($lastLogin)) {
-			$params['lastLogin'] = trim($lastLogin);
-		}
-
-		// Phone number search
-		$phone = $this->request->getParam('phone', '');
-		if (!empty($phone)) {
-			$params['phone'] = trim($phone);
+		// Dynamically parse field filters based on service definition
+		$fieldDefs = $this->userSearchService->getSearchableFields();
+		foreach ($fieldDefs as $fieldName => $def) {
+			$type = $def['type'] ?? 'string';
+			if ($type === 'boolean') {
+				$val = $this->request->getParam($fieldName);
+				if ($val !== null) {
+					if (is_string($val)) {
+						$val = filter_var($val, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+					}
+					if ($val !== null) {
+						$params[$fieldName] = (bool) $val;
+					}
+				}
+			} elseif ($type === 'array') {
+				$val = $this->request->getParam($fieldName, []);
+				if (!empty($val) && is_array($val)) {
+					$params[$fieldName] = array_filter($val, 'is_string');
+				}
+			} else {
+				$val = $this->request->getParam($fieldName, '');
+				if (!empty($val)) {
+					$params[$fieldName] = trim((string) $val);
+				}
+			}
 		}
 
 		// Pagination
@@ -167,10 +170,15 @@ class SearchApiController extends ApiController {
 		$offset = max(0, $offset); // Must be non-negative
 		$params['offset'] = $offset;
 
-		// Sorting
+		// Sorting (allowed fields derived dynamically)
 		$sort = $this->request->getParam('sort', 'displayname');
-		$allowedSortFields = ['displayname', 'email', 'phone', 'lastLogin', 'uid'];
-		if (in_array($sort, $allowedSortFields)) {
+		$sortableFields = [];
+		foreach ($fieldDefs as $name => $def) {
+			if (!empty($def['sortable'])) {
+				$sortableFields[] = $name;
+			}
+		}
+		if (in_array($sort, $sortableFields, true)) {
 			$params['sort'] = $sort;
 		}
 

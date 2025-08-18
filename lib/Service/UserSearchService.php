@@ -103,43 +103,70 @@ class UserSearchService {
 				'type' => 'string',
 				'searchable' => true,
 				'sortable' => true,
-				'description' => 'User ID'
+				'description' => 'User ID',
+				'source' => 'users'
 			],
 			'displayname' => [
 				'type' => 'string',
 				'searchable' => true,
 				'sortable' => true,
-				'description' => 'Display name'
+				'description' => 'Display name',
+				'source' => 'users'
 			],
 			'email' => [
 				'type' => 'string',
 				'searchable' => true,
 				'sortable' => true,
-				'description' => 'Email address'
+				'description' => 'Email address',
+				'source' => 'accounts_data',
+				'filter_name' => 'email'
 			],
 			'phone' => [
 				'type' => 'string',
 				'searchable' => true,
 				'sortable' => true,
-				'description' => 'Phone number'
+				'description' => 'Phone number',
+				'source' => 'accounts_data',
+				'filter_name' => 'phone'
+			],
+			'address' => [
+				'type' => 'string',
+				'searchable' => true,
+				'sortable' => true,
+				'description' => 'Address',
+				'source' => 'accounts_data',
+				'filter_name' => 'address'
+			],
+			'website' => [
+				'type' => 'string',
+				'searchable' => true,
+				'sortable' => true,
+				'description' => 'Website URL',
+				'source' => 'accounts_data',
+				'filter_name' => 'website'
+			],
+			'organisation' => [
+				'type' => 'string',
+				'searchable' => true,
+				'sortable' => true,
+				'description' => 'Organisation',
+				'source' => 'accounts_data',
+				'filter_name' => 'organisation'
 			],
 			'enabled' => [
 				'type' => 'boolean',
 				'searchable' => true,
 				'sortable' => false,
-				'description' => 'Account status'
-			],
-			'lastLogin' => [
-				'type' => 'datetime',
-				'searchable' => true,
-				'sortable' => true,
-				'description' => 'Last login timestamp'
+				'description' => 'Account status',
+				'source' => 'accounts_data',
+				'filter_name' => 'profile_enabled'
 			],
 			'groups' => [
 				'type' => 'array',
 				'searchable' => true,
 				'sortable' => false,
-				'description' => 'User groups'
+				'description' => 'User groups',
+				'source' => 'groups'
 			]
 		];
 	}
@@ -149,26 +176,46 @@ class UserSearchService {
 	 */
 	private function buildSearchQuery(array $params): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
+		$searchableFields = $this->getSearchableFields();
 		
-		// Base query
-		$query->select('u.uid', 'u.displayname', 'a.data')
-			->from('users', 'u')
-			->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
-
-		// Basic text search on uid and displayname
-		if (!empty($params['query'])) {
-			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
-			$orConditions = $query->expr()->orX();
-			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
-			$query->andWhere($orConditions);
+		// Build select fields dynamically
+		$selectFields = ['u.uid', 'u.displayname'];
+		$joins = [];
+		
+		// Add accounts join for JSON data access
+		$joins[] = ['type' => 'left', 'table' => 'accounts', 'alias' => 'a', 'condition' => 'u.uid = a.uid'];
+		
+		// Process each searchable field
+		foreach ($searchableFields as $fieldName => $fieldConfig) {
+			if ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
+				$alias = 'ad_' . $fieldName;
+				$selectFields[] = $alias . '.value as ' . $alias . '_value';
+				$joins[] = [
+					'type' => 'left',
+					'table' => 'accounts_data',
+					'alias' => $alias,
+					'condition' => 'u.uid = ' . $alias . '.uid AND ' . $alias . '.name = \'' . $fieldConfig['filter_name'] . '\''
+				];
+			}
+		}
+		
+		// Build the query
+		$query->select(...$selectFields)
+			->from('users', 'u');
+		
+		// Add joins
+		foreach ($joins as $join) {
+			$query->leftJoin('u', $join['table'], $join['alias'], $join['condition']);
 		}
 
+		// Apply filters
+		$this->applyFilters($query, $params);
+		
+		// Apply sorting
+		$this->applySorting($query, $params);
+		
 		// Apply pagination
-		$limit = $params['limit'] ?? 25;
-		$offset = $params['offset'] ?? 0;
-		$query->setMaxResults($limit)
-			->setFirstResult($offset);
+		$this->applyPagination($query, $params);
 
 		return $query;
 	}
@@ -178,19 +225,24 @@ class UserSearchService {
 	 */
 	private function buildCountQuery(array $params): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
+		$searchableFields = $this->getSearchableFields();
 		
 		$query->select($query->func()->count('u.uid'))
-			->from('users', 'u')
-			->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
-
-		// Basic text search on uid and displayname
-		if (!empty($params['query'])) {
-			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
-			$orConditions = $query->expr()->orX();
-			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
-			$query->andWhere($orConditions);
+			->from('users', 'u');
+		
+		// Add accounts join for JSON data access
+		$query->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
+		
+		// Add joins for accounts_data fields that might be used in filters
+		foreach ($searchableFields as $fieldName => $fieldConfig) {
+			if ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
+				$alias = 'ad_' . $fieldName;
+				$query->leftJoin('u', 'accounts_data', $alias, 'u.uid = ' . $alias . '.uid AND ' . $alias . '.name = \'' . $fieldConfig['filter_name'] . '\'');
+			}
 		}
+
+		// Apply filters
+		$this->applyFilters($query, $params);
 
 		return $query;
 	}
@@ -199,63 +251,61 @@ class UserSearchService {
 	 * Apply search filters to query
 	 */
 	private function applyFilters(IQueryBuilder $query, array $params): void {
+		$searchableFields = $this->getSearchableFields();
+		
 		// Text search across multiple fields
 		if (!empty($params['query'])) {
 			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
 			
 			$orConditions = $query->expr()->orX();
-			$orConditions->add($query->expr()->like('u.displayname', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->like('u.uid', $query->createNamedParameter($searchTerm)));
-			$orConditions->add($query->expr()->comparison(
-				$query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))'),
-				'LIKE',
-				$query->createNamedParameter($searchTerm)
-			));
+			
+			// Add searchable fields to the general search
+			foreach ($searchableFields as $fieldName => $fieldConfig) {
+				if ($fieldConfig['searchable']) {
+					if ($fieldConfig['source'] === 'users') {
+						$orConditions->add($query->expr()->like('u.' . $fieldName, $query->createNamedParameter($searchTerm)));
+					} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
+						$alias = 'ad_' . $fieldName;
+						$orConditions->add($query->expr()->like($alias . '.value', $query->createNamedParameter($searchTerm)));
+					}
+				}
+			}
 			
 			$query->andWhere($orConditions);
 		}
 
-		// Phone number search
-		if (!empty($params['phone'])) {
-			$phoneTerm = $this->normalizePhoneNumber($params['phone']);
-			$phoneSearch = '%' . $this->db->escapeLikeParameter($phoneTerm) . '%';
-			
-			$query->andWhere($query->expr()->comparison(
-				$query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))'),
-				'LIKE',
-				$query->createNamedParameter($phoneSearch)
-			));
-		}
-
-		// Account status filter
-		if (isset($params['enabled'])) {
-			$query->andWhere($query->expr()->eq('u.enabled', $query->createNamedParameter($params['enabled'])));
-		}
-
-		// Last login filter
-		if (!empty($params['lastLogin'])) {
-			// Parse date range (e.g., "2024-01-01,2024-12-31")
-			$dateRange = explode(',', $params['lastLogin']);
-			if (count($dateRange) === 2) {
-				$startDate = trim($dateRange[0]);
-				$endDate = trim($dateRange[1]);
+		// Apply specific field filters
+		foreach ($searchableFields as $fieldName => $fieldConfig) {
+			if ($fieldConfig['searchable'] && isset($params[$fieldName])) {
+				$searchValue = $params[$fieldName];
 				
-				if (!empty($startDate)) {
-					$query->andWhere($query->expr()->gte('u.last_login', $query->createNamedParameter($startDate)));
-				}
-				if (!empty($endDate)) {
-					$query->andWhere($query->expr()->lte('u.last_login', $query->createNamedParameter($endDate)));
+				if ($fieldConfig['source'] === 'users') {
+					$query->andWhere($query->expr()->like('u.' . $fieldName, $query->createNamedParameter('%' . $this->db->escapeLikeParameter($searchValue) . '%')));
+				} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
+					$alias = 'ad_' . $fieldName;
+					
+					// Handle different field types
+					if ($fieldConfig['type'] === 'boolean') {
+						// For boolean fields, use exact match
+						$query->andWhere($query->expr()->eq($alias . '.value', $query->createNamedParameter($searchValue ? '1' : '0')));
+					} else {
+						// For string fields, use LIKE search
+						// Special handling for phone number normalization
+						if ($fieldName === 'phone') {
+							$searchValue = $this->normalizePhoneNumber($searchValue);
+						}
+						
+						$query->andWhere($query->expr()->like($alias . '.value', $query->createNamedParameter('%' . $this->db->escapeLikeParameter($searchValue) . '%')));
+					}
+				} elseif ($fieldConfig['source'] === 'groups') {
+					$groupConditions = $query->expr()->orX();
+					$groups = is_array($searchValue) ? $searchValue : [$searchValue];
+					foreach ($groups as $group) {
+						$groupConditions->add($query->expr()->like('u.groups', $query->createNamedParameter('%' . $group . '%')));
+					}
+					$query->andWhere($groupConditions);
 				}
 			}
-		}
-
-		// Group filter
-		if (!empty($params['groups'])) {
-			$groupConditions = $query->expr()->orX();
-			foreach ($params['groups'] as $group) {
-				$groupConditions->add($query->expr()->like('u.groups', $query->createNamedParameter('%' . $group . '%')));
-			}
-			$query->andWhere($groupConditions);
 		}
 	}
 
@@ -265,17 +315,18 @@ class UserSearchService {
 	private function applySorting(IQueryBuilder $query, array $params): void {
 		$sortField = $params['sort'] ?? 'displayname';
 		$sortOrder = $params['order'] ?? 'asc';
+		$searchableFields = $this->getSearchableFields();
 
-		// Map sort fields to actual database columns
-		$fieldMap = [
-			'displayname' => 'u.displayname',
-			'email' => $query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.email.value\'))'),
-			'phone' => $query->createFunction('JSON_UNQUOTE(JSON_EXTRACT(a.data, \'$.phone.value\'))'),
-			'uid' => 'u.uid'
-		];
-
-		if (isset($fieldMap[$sortField])) {
-			$query->orderBy($fieldMap[$sortField], strtoupper($sortOrder));
+		// Check if the sort field is valid and sortable
+		if (isset($searchableFields[$sortField]) && $searchableFields[$sortField]['sortable']) {
+			$fieldConfig = $searchableFields[$sortField];
+			
+			if ($fieldConfig['source'] === 'users') {
+				$query->orderBy('u.' . $sortField, strtoupper($sortOrder));
+			} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
+				$alias = 'ad_' . $sortField;
+				$query->orderBy($alias . '.value', strtoupper($sortOrder));
+			}
 		}
 	}
 

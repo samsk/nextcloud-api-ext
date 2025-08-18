@@ -1,12 +1,13 @@
 # Nextcloud API Extension
 
-A Nextcloud app that extends the REST API to provide advanced search capabilities for user tables, including phone number search and comprehensive filtering options.
+A Nextcloud app that extends the REST API to provide advanced search capabilities for user tables, including phone number search and comprehensive filtering options with dynamic field handling.
 
 ## Features
 
-- **Advanced User Search**: Search users by name, email, phone number, and other fields
+- **Advanced User Search**: Search users by name, email, phone number, address, website, organisation, and other fields
+- **Dynamic Field Handling**: Automatically handles all searchable fields from the database schema
 - **Phone Number Search**: Intelligent phone number normalization and partial matching
-- **Flexible Filtering**: Filter by groups, account status, last login date, and more
+- **Flexible Filtering**: Filter by groups, account status, and custom user data fields
 - **Security & Permissions**: Simple, secure access control through group membership
 - **Rate Limiting**: Built-in rate limiting to prevent abuse
 - **Caching**: Intelligent caching for improved performance
@@ -84,19 +85,24 @@ GET /apps/nextcloud_api_ext/api/v1/users/search
 ```
 
 **Parameters:**
-- `query` (string): Search term for user fields
-- `phone` (string): Search by phone number
+- `query` (string): General search term across all searchable fields
+- `uid` (string): Search by user ID
+- `displayname` (string): Search by display name
+- `email` (string): Search by email address
+- `phone` (string): Search by phone number (supports normalization)
+- `address` (string): Search by address
+- `website` (string): Search by website URL
+- `organisation` (string): Search by organisation
+- `enabled` (boolean): Filter by account status (true/false)
 - `groups` (array): Filter by user groups
-- `enabled` (boolean): Filter by account status
-- `lastLogin` (string): Filter by last login date range (format: "2024-01-01,2024-12-31")
 - `limit` (int): Number of results per page (max 100, default 25)
 - `offset` (int): Pagination offset (default 0)
-- `sort` (string): Sort field (displayname, email, phone, lastLogin, uid)
+- `sort` (string): Sort field (uid, displayname, email, phone, address, website, organisation)
 - `order` (string): Sort order (asc, desc)
 
 **Example:**
 ```bash
-curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/search?query=john&phone=555&limit=10" \
+curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/search?query=john&phone=555&enabled=true&limit=10" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -109,9 +115,10 @@ curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/sear
       "displayName": "John Doe",
       "email": "john@example.com",
       "phone": "+1-555-0123",
-      "enabled": true,
-      "lastLogin": "2024-01-15T10:30:00Z",
-      "groups": ["users", "editors"]
+      "address": "123 Main St",
+      "website": "https://example.com",
+      "organisation": "Example Corp",
+      "enabled": true
     }
   ],
   "total": 150,
@@ -161,17 +168,83 @@ curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/fiel
       "type": "string",
       "searchable": true,
       "sortable": true,
-      "description": "User ID"
+      "description": "User ID",
+      "source": "users"
     },
     "displayname": {
       "type": "string",
       "searchable": true,
       "sortable": true,
-      "description": "Display name"
+      "description": "Display name",
+      "source": "users"
+    },
+    "email": {
+      "type": "string",
+      "searchable": true,
+      "sortable": true,
+      "description": "Email address",
+      "source": "accounts_data",
+      "filter_name": "email"
+    },
+    "phone": {
+      "type": "string",
+      "searchable": true,
+      "sortable": true,
+      "description": "Phone number",
+      "source": "accounts_data",
+      "filter_name": "phone"
+    },
+    "address": {
+      "type": "string",
+      "searchable": true,
+      "sortable": true,
+      "description": "Address",
+      "source": "accounts_data",
+      "filter_name": "address"
+    },
+    "website": {
+      "type": "string",
+      "searchable": true,
+      "sortable": true,
+      "description": "Website URL",
+      "source": "accounts_data",
+      "filter_name": "website"
+    },
+    "organisation": {
+      "type": "string",
+      "searchable": true,
+      "sortable": true,
+      "description": "Organisation",
+      "source": "accounts_data",
+      "filter_name": "organisation"
+    },
+    "enabled": {
+      "type": "boolean",
+      "searchable": true,
+      "sortable": false,
+      "description": "Account status",
+      "source": "accounts_data",
+      "filter_name": "profile_enabled"
+    },
+    "groups": {
+      "type": "array",
+      "searchable": true,
+      "sortable": false,
+      "description": "User groups",
+      "source": "groups"
     }
   }
 }
 ```
+
+### Dynamic Field System
+
+The API uses a dynamic field system that automatically handles all searchable fields:
+
+- **Field Sources**: Fields can come from different database tables (`users`, `accounts_data`, `groups`)
+- **Automatic Joins**: Database joins are created dynamically based on field definitions
+- **Type-Safe Filtering**: Different field types (string, boolean, array) are handled appropriately
+- **Extensible**: New fields can be added by updating the field definitions
 
 ### Phone Number Search
 
@@ -405,7 +478,15 @@ This project is licensed under the AGPL-3.0 License - see the [LICENSE](LICENSE)
 
 ## Changelog
 
-### Version 1.2.0 (Latest)
+### Version 1.3.0 (Latest)
+- **Dynamic Field System**: Implemented dynamic field handling for all searchable fields
+- **Enhanced Search**: Added support for address, website, organisation fields
+- **Improved Filtering**: Better boolean field handling and type-safe parameter parsing
+- **Code Refactoring**: Eliminated code duplication with dynamic query building
+- **Removed Fields**: Removed twitter and lastLogin fields from search and responses
+- **API Improvements**: More robust parameter parsing and error handling
+
+### Version 1.2.0
 - **Nextcloud 30+ Compatibility**: Updated to support Nextcloud 27-31
 - **PHP 8.2+ Support**: Updated minimum PHP requirement to 8.2, supports up to PHP 8.4
 - **Updated Dependencies**: Upgraded to Doctrine DBAL ^4.0 and PHPUnit ^11.0

@@ -56,7 +56,7 @@ class PermissionService {
 		// Admin and api-ext group members can see all fields
 		if ($this->groupManager->isAdmin($userId) || $this->groupManager->isInGroup($userId, 'api-ext')) {
 			return [
-				'uid', 'displayname', 'email', 'phone', 'enabled', 'lastLogin', 'groups'
+				'uid', 'displayname', 'email', 'phone', 'address', 'website', 'organisation', 'enabled', 'groups'
 			];
 		}
 		
