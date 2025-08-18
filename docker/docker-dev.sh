@@ -151,7 +151,7 @@ clean() {
         rm -rf .data
         
         print_status "Removing Docker images..."
-        docker rmi nextcloud-api-ext_nextcloud 2>/dev/null || true
+        docker rmi nextcloud_api_ext_nextcloud 2>/dev/null || true
         
         print_status "Cleanup completed"
     else

@@ -33,12 +33,12 @@ A Nextcloud app that extends the REST API to provide advanced search capabilitie
 1. Clone or download this repository to your Nextcloud `apps` directory:
    ```bash
    cd /path/to/nextcloud/apps
-   git clone https://github.com/your-repo/nextcloud-api-ext.git
+   git clone https://github.com/your-repo/nextcloud_api_ext.git
    ```
 
 2. Install PHP dependencies:
    ```bash
-   cd nextcloud-api-ext
+   cd nextcloud_api_ext
    composer install --no-dev
    ```
 
@@ -80,7 +80,7 @@ This permission system is hardcoded for security and cannot be changed through t
 
 #### Search Users
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/search
+GET /apps/nextcloud_api_ext/api/v1/users/search
 ```
 
 **Parameters:**
@@ -96,7 +96,7 @@ GET /apps/nextcloud-api-ext/api/v1/users/search
 
 **Example:**
 ```bash
-curl -X GET "https://your-nextcloud.com/apps/nextcloud-api-ext/api/v1/users/search?query=john&phone=555&limit=10" \
+curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/search?query=john&phone=555&limit=10" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -122,14 +122,14 @@ curl -X GET "https://your-nextcloud.com/apps/nextcloud-api-ext/api/v1/users/sear
 
 #### Count Users
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/count
+GET /apps/nextcloud_api_ext/api/v1/users/count
 ```
 
 Returns the count of users matching search criteria without full user data.
 
 **Example:**
 ```bash
-curl -X GET "https://your-nextcloud.com/apps/nextcloud-api-ext/api/v1/users/count?query=john" \
+curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/count?query=john" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -142,14 +142,14 @@ curl -X GET "https://your-nextcloud.com/apps/nextcloud-api-ext/api/v1/users/coun
 
 #### Get Available Fields
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/fields
+GET /apps/nextcloud_api_ext/api/v1/users/fields
 ```
 
 Returns information about available searchable fields.
 
 **Example:**
 ```bash
-curl -X GET "https://your-nextcloud.com/apps/nextcloud-api-ext/api/v1/users/fields" \
+curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/fields" \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -275,7 +275,7 @@ If you prefer to develop without Docker:
 ### Project Structure
 
 ```
-nextcloud-api-ext/
+nextcloud_api_ext/
 ├── appinfo/                 # App metadata and routing
 ├── lib/                     # PHP source code
 │   ├── Controller/         # API controllers

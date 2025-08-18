@@ -69,7 +69,7 @@ class UserSearchServiceTest extends TestCase {
 
 		$this->cacheFactory->expects($this->once())
 			->method('create')
-			->with('nextcloud-api-ext')
+			->with('nextcloud_api_ext')
 			->willReturn($cache);
 
 		$result = $this->service->searchUsers($params);
@@ -88,7 +88,7 @@ class UserSearchServiceTest extends TestCase {
 
 		$this->cacheFactory->expects($this->once())
 			->method('create')
-			->with('nextcloud-api-ext')
+			->with('nextcloud_api_ext')
 			->willReturn($cache);
 
 		$result = $this->service->countUsers($params);
@@ -117,7 +117,7 @@ class UserSearchServiceTest extends TestCase {
 
 		$this->cacheFactory->expects($this->once())
 			->method('create')
-			->with('nextcloud-api-ext')
+			->with('nextcloud_api_ext')
 			->willReturn($cache);
 
 		// Mock the database query building
@@ -146,7 +146,7 @@ class UserSearchServiceTest extends TestCase {
 
 		$this->cacheFactory->expects($this->once())
 			->method('create')
-			->with('nextcloud-api-ext')
+			->with('nextcloud_api_ext')
 			->willReturn($cache);
 
 		$this->logger->expects($this->once())

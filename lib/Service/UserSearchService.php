@@ -37,7 +37,7 @@ class UserSearchService {
 	 * Search users with various filters
 	 */
 	public function searchUsers(array $params): array {
-		$cache = $this->cacheFactory->createDistributed('nextcloud-api-ext');
+		$cache = $this->cacheFactory->createDistributed('nextcloud_api_ext');
 		$cacheKey = 'search_' . md5(serialize($params));
 		
 		// Try cache first
@@ -71,7 +71,7 @@ class UserSearchService {
 	 * Count users matching search criteria
 	 */
 	public function countUsers(array $params): int {
-		$cache = $this->cacheFactory->createDistributed('nextcloud-api-ext');
+		$cache = $this->cacheFactory->createDistributed('nextcloud_api_ext');
 		$cacheKey = 'count_' . md5(serialize($params));
 		
 		// Try cache first

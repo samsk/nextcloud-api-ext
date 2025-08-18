@@ -1,5 +1,5 @@
 {
-	"name": "nextcloud/nextcloud-api-ext",
+	"name": "nextcloud/nextcloud_api_ext",
 	"description": "Extends Nextcloud REST API to provide advanced search capabilities for user tables",
 	"type": "project",
 	"license": "AGPL-3.0",

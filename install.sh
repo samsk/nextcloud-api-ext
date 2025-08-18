@@ -26,7 +26,7 @@ print_error() {
 
 # Check if we're in the right directory
 if [ ! -f "appinfo/info.xml" ]; then
-    print_error "This script must be run from the nextcloud-api-ext directory"
+    print_error "This script must be run from the nextcloud_api_ext directory"
     exit 1
 fi
 
@@ -60,7 +60,7 @@ elif [ -d "../config" ] && [ -f "../config/config.php" ]; then
 else
     print_warning "Nextcloud installation not detected in parent directories"
     print_status "Please ensure this app is placed in your Nextcloud apps directory"
-    print_status "Example: /path/to/nextcloud/apps/nextcloud-api-ext/"
+    print_status "Example: /path/to/nextcloud/apps/nextcloud_api_ext/"
 fi
 
 # Set proper permissions

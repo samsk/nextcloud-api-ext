@@ -6,7 +6,7 @@ This plan outlines the implementation of a Nextcloud app that extends the REST A
 ## Project Structure
 
 ```
-nextcloud-api-ext/
+nextcloud_api_ext/
 ├── appinfo/
 │   ├── info.xml          # App metadata and configuration
 │   ├── routes.php        # API route definitions
@@ -41,9 +41,9 @@ nextcloud-api-ext/
 
 ### Phase 2: Core API Controller
 - [ ] Implement `SearchApiController` with basic endpoints:
-  - `GET /apps/nextcloud-api-ext/api/v1/users/search` - Main search endpoint
-  - `GET /apps/nextcloud-api-ext/api/v1/users/count` - Count matching users
-  - `GET /apps/nextcloud-api-ext/api/v1/users/fields` - Available search fields
+  - `GET /apps/nextcloud_api_ext/api/v1/users/search` - Main search endpoint
+  - `GET /apps/nextcloud_api_ext/api/v1/users/count` - Count matching users
+  - `GET /apps/nextcloud_api_ext/api/v1/users/fields` - Available search fields
 - [ ] Add request validation and parameter parsing
 - [ ] Implement proper HTTP status codes and error handling
 - [ ] Add API documentation comments
@@ -99,7 +99,7 @@ nextcloud-api-ext/
 
 #### 1. User Search Endpoint
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/search
+GET /apps/nextcloud_api_ext/api/v1/users/search
 ```
 
 **Parameters:**
@@ -136,13 +136,13 @@ GET /apps/nextcloud-api-ext/api/v1/users/search
 
 #### 2. User Count Endpoint
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/count
+GET /apps/nextcloud_api_ext/api/v1/users/count
 ```
 Returns count of users matching search criteria without full user data.
 
 #### 3. Available Fields Endpoint
 ```
-GET /apps/nextcloud-api-ext/api/v1/users/fields
+GET /apps/nextcloud_api_ext/api/v1/users/fields
 ```
 Returns list of searchable user fields and their types.
 

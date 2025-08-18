@@ -93,19 +93,19 @@ test-nextcloud: ## Test Nextcloud accessibility
 test-api: ## Test API endpoints
 	@echo "🔍 Testing API endpoints..."
 	@echo "Testing fields endpoint..."
-	@if curl -s -f "http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/fields" > /dev/null 2>&1; then \
+	@if curl -s -f "http://localhost:8080/apps/nextcloud_api_ext/api/v1/users/fields" > /dev/null 2>&1; then \
 		echo "✅ Fields endpoint is working"; \
 	else \
 		echo "⚠️  Fields endpoint test failed (may need authentication)"; \
 	fi
 	@echo "Testing search endpoint..."
-	@if curl -s -f "http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/search" > /dev/null 2>&1; then \
+	@if curl -s -f "http://localhost:8080/apps/nextcloud_api_ext/api/v1/users/search" > /dev/null 2>&1; then \
 		echo "✅ Search endpoint is working"; \
 	else \
 		echo "⚠️  Search endpoint test failed (may need authentication)"; \
 	fi
 	@echo "Testing count endpoint..."
-	@if curl -s -f "http://localhost:8080/apps/nextcloud-api-ext/api/v1/users/count" > /dev/null 2>&1; then \
+	@if curl -s -f "http://localhost:8080/apps/nextcloud_api_ext/api/v1/users/count" > /dev/null 2>&1; then \
 		echo "✅ Count endpoint is working"; \
 	else \
 		echo "⚠️  Count endpoint test failed (may need authentication)"; \
