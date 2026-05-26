@@ -478,7 +478,16 @@ This project is licensed under the AGPL-3.0 License - see the [LICENSE](LICENSE)
 
 ## Changelog
 
-### Version 1.3.0 (Latest)
+### Version 1.4.0 (Latest)
+
+Fixes user search and count queries that stopped working on newer Nextcloud releases after profile data moved to `accounts_data`.
+
+- **Nextcloud 30+ fix**: Rebuilt search/count queries to read email, phone, address, and related fields from `accounts_data` with correct joins and filters
+- **Database-agnostic query builder**: Lazy joins via `IQueryBuilder` expressions (no MySQL-only SQL); joins added only when a field is selected, filtered, or sorted
+- **Clearer database errors**: Operation-specific log messages and safe API responses when queries fail
+- **Testing**: Docker integration tests (`make test-integration`) and expanded unit tests for query building and error handling
+
+### Version 1.3.0
 - **Dynamic Field System**: Implemented dynamic field handling for all searchable fields
 - **Enhanced Search**: Added support for address, website, organisation fields
 - **Improved Filtering**: Better boolean field handling and type-safe parameter parsing
