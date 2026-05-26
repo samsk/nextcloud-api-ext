@@ -23,8 +23,7 @@ services:
       - ./.data/config:/var/www/html/config
       - ./.data/custom_apps:/var/www/html/custom_apps
       # Mount only necessary app directories for development
-      - ./appinfo:/var/www/html/custom_apps/nextcloud_api_ext/appinfo:ro
-      - ./lib:/var/www/html/custom_apps/nextcloud_api_ext/lib:ro
+      - .:/var/www/html/custom_apps/nextcloud_api_ext
     depends_on:
       - db
       - redis
@@ -55,6 +54,35 @@ services:
       - ./.data/redis:/data
     networks:
       - nextcloud_network
+
+  test:
+    image: composer:2
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "composer install --no-interaction && ./vendor/bin/phpunit"
+
+  test-integration:
+    image: nextcloud:31-apache
+    profiles:
+      - test
+    working_dir: /var/www/html/custom_apps/nextcloud_api_ext
+    volumes:
+      - .:/var/www/html/custom_apps/nextcloud_api_ext
+      - ./.data/config:/usr/src/nextcloud/config
+      - ./.data/nextcloud:/usr/src/nextcloud/data
+      - ./.data/nextcloud:/var/www/html/data
+    environment:
+      MYSQL_HOST: db
+      NC_ROOT: /usr/src/nextcloud
+      NEXTCLOUD_URL: http://nextcloud
+      NEXTCLOUD_ADMIN_PASSWORD: admin_password
+    depends_on:
+      db:
+        condition: service_started
+    networks:
+      - nextcloud_network
+    entrypoint: ["sh", "scripts/run-integration-tests.sh"]
 
 volumes:
   nextcloud_data:

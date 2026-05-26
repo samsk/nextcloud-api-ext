@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.0/phpunit.xsd"
+         bootstrap="tests/Integration/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <env name="INTEGRATION_TEST" value="1"/>
+        <env name="NC_ROOT" value="/usr/src/nextcloud"/>
+        <env name="NEXTCLOUD_URL" value="http://127.0.0.1"/>
+        <env name="NEXTCLOUD_ADMIN_PASSWORD" value="admin_password"/>
+    </php>
+</phpunit>

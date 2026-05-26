@@ -109,9 +109,20 @@ test() {
     print_header "Running Tests"
     
     print_status "Running unit tests..."
-    docker compose run --rm dev-tools composer test
-    
-    print_status "Tests completed"
+    docker compose run --rm test
+}
+
+# Run integration tests (requires running nextcloud + db)
+test_integration() {
+    print_header "Running Integration Tests"
+
+    print_status "Starting db, redis, nextcloud..."
+    docker compose -f docker-compose.yml -f docker-compose.integration.yml up -d db redis nextcloud
+
+    print_status "Running integration tests in container..."
+    docker compose -f docker-compose.yml -f docker-compose.integration.yml --profile test run --rm test-integration
+
+    print_status "Integration tests completed"
 }
 
 # Install dependencies
@@ -182,7 +193,8 @@ help() {
     echo "  stop      Stop the development environment"
     echo "  restart   Restart the development environment"
     echo "  logs      Show container logs (optional: service name)"
-    echo "  test      Run tests"
+    echo "  test      Run unit tests"
+    echo "  test-integration  Run integration tests (needs stack up)"
     echo "  install   Install dependencies"
     echo "  shell     Open shell in container (optional: service name)"
     echo "  clean     Clean up everything (containers, volumes, data)"
@@ -212,6 +224,9 @@ case "${1:-help}" in
         ;;
     test)
         test
+        ;;
+    test-integration)
+        test_integration
         ;;
     install)
         install

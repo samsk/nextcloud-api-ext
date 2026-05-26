@@ -121,7 +121,8 @@ class SearchApiController extends ApiController {
 	 */
 	private function parseSearchParameters(): array {
 		$params = [];
-		
+		$fieldDefs = $this->userSearchService->getSearchableFields();
+
 		// Basic search query
 		$query = $this->request->getParam('query', '');
 		if (!empty($query)) {
@@ -131,11 +132,11 @@ class SearchApiController extends ApiController {
 		// Fields to search in
 		$fields = $this->request->getParam('fields', []);
 		if (!empty($fields) && is_array($fields)) {
-			$params['fields'] = array_filter($fields, 'is_string');
+			$params['fields'] = array_values(array_intersect(
+				array_filter($fields, 'is_string'),
+				array_keys($fieldDefs)
+			));
 		}
-
-		// Dynamically parse field filters based on service definition
-		$fieldDefs = $this->userSearchService->getSearchableFields();
 		foreach ($fieldDefs as $fieldName => $def) {
 			$type = $def['type'] ?? 'string';
 			if ($type === 'boolean') {

@@ -38,6 +38,7 @@ cache/
 
 # Test results
 .phpunit.result.cache
+.phpunit.cache
 coverage/
 
 # Build artifacts

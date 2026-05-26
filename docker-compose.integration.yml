@@ -1,0 +1,16 @@
+# Integration: no host port 8080; skip auto-install when DB already has admin
+services:
+  nextcloud:
+    ports: !reset []
+    environment: !override
+      MYSQL_HOST: db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: nextcloud_password
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost,127.0.0.1,nextcloud.local
+      NEXTCLOUD_APPS_DISABLE: updatenotification
+    volumes: !override
+      - ./.data/nextcloud:/var/www/html/data
+      - ./.data/config:/var/www/html/config
+      - ./.data/custom_apps:/var/www/html/custom_apps
+      - .:/var/www/html/custom_apps/nextcloud_api_ext

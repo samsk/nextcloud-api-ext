@@ -1,7 +1,7 @@
 # Nextcloud API Extension Development Makefile
 # This Makefile provides commands for managing the Docker development environment
 
-.PHONY: help start stop restart logs test install shell clean status up down ps test-env test-api test-db test-redis test-all
+.PHONY: help start stop restart logs test test-integration install shell clean status up down ps test-env test-api test-db test-redis test-all
 
 # Default target
 help: ## Show this help message
@@ -47,6 +47,16 @@ install: ## Install PHP dependencies
 test: ## Run PHP unit tests
 	@echo "🧪 Running unit tests..."
 	@./docker/docker-dev.sh test
+
+test-integration: ## Run integration tests in Docker (db + nextcloud + HTTP)
+	@echo "🧪 Starting db, redis, nextcloud for integration tests..."
+	docker compose -f docker-compose.yml -f docker-compose.integration.yml up -d db redis nextcloud
+	@echo "🧪 Waiting for Nextcloud HTTP..."
+	@sh scripts/wait-nextcloud-http.sh
+	@echo "🧪 Running DB integration tests in container..."
+	docker compose -f docker-compose.yml -f docker-compose.integration.yml --profile test run --rm test-integration
+	@echo "🧪 Running HTTP integration tests..."
+	@sh scripts/run-http-integration-tests.sh
 
 # Testing commands
 test-env: ## Test Docker environment setup

@@ -34,7 +34,7 @@ A Nextcloud app that extends the REST API to provide advanced search capabilitie
 1. Clone or download this repository to your Nextcloud `apps` directory:
    ```bash
    cd /path/to/nextcloud/apps
-   git clone https://github.com/your-repo/nextcloud_api_ext.git
+   git clone https://github.com/samsk/nextcloud_api_ext.git
    ```
 
 2. Install PHP dependencies:
@@ -103,7 +103,7 @@ GET /apps/nextcloud_api_ext/api/v1/users/search
 **Example:**
 ```bash
 curl -X GET "https://your-nextcloud.com/apps/nextcloud_api_ext/api/v1/users/search?query=john&phone=555&enabled=true&limit=10" \
-  -H "Authorization: Bearer YOUR_TOKEN"
+  -u "USER:PASSWORD"
 ```
 
 **Response:**
