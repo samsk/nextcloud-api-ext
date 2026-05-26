@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace OCA\NextcloudApiExt\Db;
 
-use OCP\IDBConnection;
-use OCP\DB\QueryBuilder\IQueryBuilder;
 use Doctrine\DBAL\Exception;
+use OCA\NextcloudApiExt\Exception\DatabaseQueryException;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
 
 /**
  * Database mapper for user search operations
@@ -33,7 +34,7 @@ class UserSearchMapper {
 				$results
 			);
 		} catch (Exception $e) {
-			throw new \RuntimeException('Database query failed: ' . $e->getMessage(), 0, $e);
+			throw $this->wrapDatabaseException(DatabaseQueryException::OP_SEARCH, $e);
 		}
 	}
 
@@ -47,7 +48,7 @@ class UserSearchMapper {
 
 			return (int) $count;
 		} catch (Exception $e) {
-			throw new \RuntimeException('Database count query failed: ' . $e->getMessage(), 0, $e);
+			throw $this->wrapDatabaseException(DatabaseQueryException::OP_COUNT, $e);
 		}
 	}
 
@@ -103,21 +104,32 @@ class UserSearchMapper {
 			return [];
 		}
 
-		$query = $this->db->getQueryBuilder();
-		$query->select('uid', 'gid')
-			->from('group_user')
-			->where($query->expr()->in(
-				'uid',
-				$query->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)
-			));
+		try {
+			$query = $this->db->getQueryBuilder();
+			$query->select('uid', 'gid')
+				->from('group_user')
+				->where($query->expr()->in(
+					'uid',
+					$query->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)
+				));
 
-		$result = $query->executeQuery();
-		$groupsByUid = [];
-		while (($row = $result->fetch()) !== false) {
-			$groupsByUid[$row['uid']][] = $row['gid'];
+			$result = $query->executeQuery();
+			$groupsByUid = [];
+			while (($row = $result->fetch()) !== false) {
+				$groupsByUid[$row['uid']][] = $row['gid'];
+			}
+
+			return $groupsByUid;
+		} catch (Exception $e) {
+			throw $this->wrapDatabaseException(DatabaseQueryException::OP_LOAD_GROUPS, $e);
 		}
+	}
 
-		return $groupsByUid;
+	/**
+	 * Wrap DBAL error with operation context
+	 */
+	private function wrapDatabaseException(string $operation, Exception $e): DatabaseQueryException {
+		return new DatabaseQueryException($operation, $e);
 	}
 
 	/**

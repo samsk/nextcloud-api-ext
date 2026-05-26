@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\NextcloudApiExt\Tests\Unit\Controller;
 
 use OCA\NextcloudApiExt\Controller\SearchApiController;
+use OCA\NextcloudApiExt\Exception\DatabaseQueryException;
+use OCA\NextcloudApiExt\Tests\Support\DbalExceptionStub;
 use OCA\NextcloudApiExt\Service\PermissionService;
 use OCA\NextcloudApiExt\Service\UserSearchService;
 use OCP\AppFramework\Http as HttpConstants;
@@ -43,6 +45,26 @@ class SearchApiControllerTest extends TestCase {
 
 		$this->assertSame(HttpConstants::STATUS_FORBIDDEN, $response->getStatus());
 		$this->assertSame(['error' => 'Insufficient permissions'], $response->getData());
+	}
+
+	public function testSearchReturns500OnDatabaseFailure(): void {
+		$this->permissionService->method('canSearchUsers')->willReturn(true);
+		$this->stubRequestParams(['limit' => 25, 'offset' => 0]);
+
+		$this->userSearchService->expects($this->once())
+			->method('searchUsers')
+			->willThrowException(new DatabaseQueryException(
+				DatabaseQueryException::OP_SEARCH,
+				new DbalExceptionStub('connection refused')
+			));
+
+		$response = $this->controller->search();
+
+		$this->assertSame(HttpConstants::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(
+			['error' => 'Unable to search users due to a database error'],
+			$response->getData()
+		);
 	}
 
 	public function testSearchReturns500OnServiceFailure(): void {

@@ -4,38 +4,36 @@ declare(strict_types=1);
 
 namespace OCA\NextcloudApiExt\Tests\Unit\Db;
 
-use Doctrine\DBAL\Exception as DbalException;
 use OCA\NextcloudApiExt\Db\UserSearchMapper;
+use OCA\NextcloudApiExt\Exception\DatabaseQueryException;
+use OCA\NextcloudApiExt\Tests\Support\DbalExceptionStub;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 class UserSearchMapperNegativeTest extends TestCase {
 	public function testExecuteSearchWrapsDbalException(): void {
 		$query = $this->createMock(IQueryBuilder::class);
-		$query->method('executeQuery')->willThrowException(
-			$this->createMock(DbalException::class)
-		);
+		$query->method('executeQuery')->willThrowException(new DbalExceptionStub('connection lost'));
 
 		$mapper = new UserSearchMapper($this->createMock(IDBConnection::class));
 
-		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('Database query failed');
+		$this->expectException(DatabaseQueryException::class);
+		$this->expectExceptionMessage('user search query');
+		$this->expectExceptionMessage('connection lost');
 
 		$mapper->executeSearch($query);
 	}
 
 	public function testExecuteCountWrapsDbalException(): void {
 		$query = $this->createMock(IQueryBuilder::class);
-		$query->method('executeQuery')->willThrowException(
-			$this->createMock(DbalException::class)
-		);
+		$query->method('executeQuery')->willThrowException(new DbalExceptionStub('timeout'));
 
 		$mapper = new UserSearchMapper($this->createMock(IDBConnection::class));
 
-		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('Database count query failed');
+		$this->expectException(DatabaseQueryException::class);
+		$this->expectExceptionMessage('user count query');
+		$this->expectExceptionMessage('timeout');
 
 		$mapper->executeCount($query);
 	}

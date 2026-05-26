@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\NextcloudApiExt\Controller;
 
+use OCA\NextcloudApiExt\Exception\DatabaseQueryException;
 use OCA\NextcloudApiExt\Service\PermissionService;
 use OCA\NextcloudApiExt\Service\UserSearchService;
 use OCP\AppFramework\ApiController;
@@ -59,6 +60,9 @@ class SearchApiController extends ApiController {
 			$result = $this->userSearchService->searchUsers($params);
 			
 			return new DataResponse($result);
+		} catch (DatabaseQueryException $e) {
+			$this->logger->error($e->getMessage(), ['exception' => $e, 'operation' => $e->getOperation()]);
+			return new DataResponse(['error' => $e->getApiMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		} catch (\Exception $e) {
 			$this->logger->error('User search failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new DataResponse(['error' => 'Search failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -87,6 +91,9 @@ class SearchApiController extends ApiController {
 			$count = $this->userSearchService->countUsers($params);
 			
 			return new DataResponse(['count' => $count]);
+		} catch (DatabaseQueryException $e) {
+			$this->logger->error($e->getMessage(), ['exception' => $e, 'operation' => $e->getOperation()]);
+			return new DataResponse(['error' => $e->getApiMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		} catch (\Exception $e) {
 			$this->logger->error('User count failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new DataResponse(['error' => 'Count failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
