@@ -182,38 +182,22 @@ class UserSearchService {
 		$searchableFields = $this->getSearchableFields();
 
 		$selectFields = ['u.uid', 'u.displayname'];
-		$joins = [];
+		$joinedTables = [];
 
-		$joins[] = ['type' => 'left', 'table' => 'accounts', 'alias' => 'a', 'condition' => 'u.uid = a.uid'];
+		$query->from('users', 'u');
 
 		foreach ($searchableFields as $fieldName => $fieldConfig) {
 			if ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
 				$alias = 'ad_' . $fieldName;
 				$selectFields[] = $alias . '.value as ' . $alias . '_value';
-				$joins[] = [
-					'type' => 'left',
-					'table' => 'accounts_data',
-					'alias' => $alias,
-					'condition' => 'u.uid = ' . $alias . '.uid AND ' . $alias . '.name = \'' . $fieldConfig['filter_name'] . '\'',
-				];
+				$this->ensureAccountsDataJoin($query, $joinedTables, $fieldName, $fieldConfig);
 			}
 		}
 
-		$query->select(...$selectFields)
-			->selectAlias(
-				$query->createFunction(
-					'(SELECT GROUP_CONCAT(`gid`) FROM `*PREFIX*group_user` `gu_agg` WHERE `gu_agg`.`uid` = `u`.`uid`)'
-				),
-				'groups'
-			)
-			->from('users', 'u');
+		$query->select(...$selectFields);
 
-		foreach ($joins as $join) {
-			$query->leftJoin('u', $join['table'], $join['alias'], $join['condition']);
-		}
-
-		$this->applyFilters($query, $params);
-		$this->applySorting($query, $params);
+		$this->applyFilters($query, $params, $joinedTables);
+		$this->applySorting($query, $params, $joinedTables);
 		$this->applyPagination($query, $params);
 
 		return $query;
@@ -226,21 +210,12 @@ class UserSearchService {
 	 */
 	private function buildCountQuery(array $params): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
-		$searchableFields = $this->getSearchableFields();
 
-		$query->select($query->createFunction('COUNT(DISTINCT `u`.`uid`)'))
+		$query->select($query->createFunction('COUNT(DISTINCT u.uid)'))
 			->from('users', 'u');
 
-		$query->leftJoin('u', 'accounts', 'a', 'u.uid = a.uid');
-
-		foreach ($searchableFields as $fieldName => $fieldConfig) {
-			if ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
-				$alias = 'ad_' . $fieldName;
-				$query->leftJoin('u', 'accounts_data', $alias, 'u.uid = ' . $alias . '.uid AND ' . $alias . '.name = \'' . $fieldConfig['filter_name'] . '\'');
-			}
-		}
-
-		$this->applyFilters($query, $params);
+		$joinedTables = [];
+		$this->applyFilters($query, $params, $joinedTables);
 
 		return $query;
 	}
@@ -266,14 +241,41 @@ class UserSearchService {
 	}
 
 	/**
+	 * Ensure accounts_data table is joined
+	 *
+	 * @param array<string, bool> $joinedTables
+	 */
+	private function ensureAccountsDataJoin(
+		IQueryBuilder $query,
+		array &$joinedTables,
+		string $fieldName,
+		array $fieldConfig
+	): string {
+		$alias = 'ad_' . $fieldName;
+		if (isset($joinedTables[$alias])) {
+			return $alias;
+		}
+
+		$condition = $query->expr()->andX(
+			$query->expr()->eq('u.uid', $alias . '.uid'),
+			$query->expr()->eq($alias . '.name', $query->expr()->literal($fieldConfig['filter_name']))
+		);
+
+		$query->leftJoin('u', 'accounts_data', $alias, $condition);
+		$joinedTables[$alias] = true;
+
+		return $alias;
+	}
+
+	/**
 	 * Apply search filters to query
 	 *
 	 * @param array<string, mixed> $params
+	 * @param array<string, bool> $joinedTables
 	 */
-	private function applyFilters(IQueryBuilder $query, array $params): void {
+	private function applyFilters(IQueryBuilder $query, array $params, array &$joinedTables = []): void {
 		$searchableFields = $this->getSearchableFields();
 		$fieldsToSearch = $this->resolveSearchFields($params);
-		$groupJoins = [];
 
 		if (!empty($params['query'])) {
 			$searchTerm = '%' . $this->db->escapeLikeParameter($params['query']) . '%';
@@ -286,10 +288,10 @@ class UserSearchService {
 				if ($fieldConfig['source'] === 'users') {
 					$orConditions[] = $query->expr()->like('u.' . $fieldName, $query->createNamedParameter($searchTerm));
 				} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
-					$alias = 'ad_' . $fieldName;
+					$alias = $this->ensureAccountsDataJoin($query, $joinedTables, $fieldName, $fieldConfig);
 					$orConditions[] = $query->expr()->like($alias . '.value', $query->createNamedParameter($searchTerm));
 				} elseif ($fieldConfig['source'] === 'groups') {
-					$this->ensureGroupUserJoin($query, $groupJoins, 'gu_qs', false);
+					$this->ensureGroupUserJoin($query, $joinedTables, 'gu_qs', false);
 					$orConditions[] = $query->expr()->like('gu_qs.gid', $query->createNamedParameter($searchTerm));
 				}
 			}
@@ -311,7 +313,7 @@ class UserSearchService {
 					$query->createNamedParameter('%' . $this->db->escapeLikeParameter((string) $searchValue) . '%')
 				));
 			} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
-				$alias = 'ad_' . $fieldName;
+				$alias = $this->ensureAccountsDataJoin($query, $joinedTables, $fieldName, $fieldConfig);
 
 				if ($fieldConfig['type'] === 'boolean') {
 					$query->andWhere($query->expr()->eq($alias . '.value', $query->createNamedParameter($searchValue ? '1' : '0')));
@@ -329,7 +331,7 @@ class UserSearchService {
 				$groups = is_array($searchValue) ? $searchValue : [$searchValue];
 				$groups = array_values(array_filter($groups, static fn($group): bool => is_string($group) && $group !== ''));
 				if ($groups !== []) {
-					$this->ensureGroupUserJoin($query, $groupJoins, 'gu_filter', true);
+					$this->ensureGroupUserJoin($query, $joinedTables, 'gu_filter', true);
 					$query->andWhere($query->expr()->in(
 						'gu_filter.gid',
 						$query->createNamedParameter($groups, IQueryBuilder::PARAM_STR_ARRAY)
@@ -342,15 +344,15 @@ class UserSearchService {
 	/**
 	 * Join group_user once per alias
 	 *
-	 * @param array<string, bool> $joined
+	 * @param array<string, bool> $joinedTables
 	 */
 	private function ensureGroupUserJoin(
 		IQueryBuilder $query,
-		array &$joined,
+		array &$joinedTables,
 		string $alias,
 		bool $inner
 	): void {
-		if (isset($joined[$alias])) {
+		if (isset($joinedTables[$alias])) {
 			return;
 		}
 
@@ -361,15 +363,16 @@ class UserSearchService {
 			$query->leftJoin('u', 'group_user', $alias, $condition);
 		}
 
-		$joined[$alias] = true;
+		$joinedTables[$alias] = true;
 	}
 
 	/**
 	 * Apply sorting to query
 	 *
 	 * @param array<string, mixed> $params
+	 * @param array<string, bool> $joinedTables
 	 */
-	private function applySorting(IQueryBuilder $query, array $params): void {
+	private function applySorting(IQueryBuilder $query, array $params, array &$joinedTables = []): void {
 		$sortField = $params['sort'] ?? 'displayname';
 		$sortOrder = $params['order'] ?? 'asc';
 		$searchableFields = $this->getSearchableFields();
@@ -380,7 +383,7 @@ class UserSearchService {
 			if ($fieldConfig['source'] === 'users') {
 				$query->orderBy('u.' . $sortField, strtoupper($sortOrder));
 			} elseif ($fieldConfig['source'] === 'accounts_data' && isset($fieldConfig['filter_name'])) {
-				$alias = 'ad_' . $sortField;
+				$alias = $this->ensureAccountsDataJoin($query, $joinedTables, $sortField, $fieldConfig);
 				$query->orderBy($alias . '.value', strtoupper($sortOrder));
 			}
 		}

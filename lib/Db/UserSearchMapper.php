@@ -25,8 +25,13 @@ class UserSearchMapper {
 		try {
 			$result = $query->executeQuery();
 			$results = $result->fetchAll();
+			$uids = array_column($results, 'uid');
+			$groupsByUid = $this->loadGroupsByUid($uids);
 
-			return array_map([$this, 'formatUserData'], $results);
+			return array_map(
+				fn(array $row): array => $this->formatUserData($row, $groupsByUid[$row['uid']] ?? []),
+				$results
+			);
 		} catch (Exception $e) {
 			throw new \RuntimeException('Database query failed: ' . $e->getMessage(), 0, $e);
 		}
@@ -52,11 +57,18 @@ class UserSearchMapper {
 	 * @param array<string, mixed> $row
 	 * @return array<string, mixed>
 	 */
-	private function formatUserData(array $row): array {
+	/**
+	 * @param list<string> $groups
+	 */
+	private function formatUserData(array $row, array $groups = []): array {
+		if ($groups === [] && isset($row['groups'])) {
+			$groups = $this->parseGroups((string) $row['groups']);
+		}
+
 		$user = [
 			'uid' => $row['uid'],
 			'displayName' => $row['displayname'] ?? '',
-			'groups' => $this->parseGroups(isset($row['groups']) ? (string) $row['groups'] : null),
+			'groups' => $groups,
 		];
 
 		$accountFields = ['email', 'phone', 'address', 'website', 'organisation', 'enabled'];
@@ -80,7 +92,36 @@ class UserSearchMapper {
 	}
 
 	/**
-	 * Parse GROUP_CONCAT groups value
+	 * Load group memberships for users
+	 *
+	 * @param list<string> $uids
+	 * @return array<string, list<string>>
+	 */
+	private function loadGroupsByUid(array $uids): array {
+		$uids = array_values(array_filter($uids, static fn($uid): bool => is_string($uid) && $uid !== ''));
+		if ($uids === []) {
+			return [];
+		}
+
+		$query = $this->db->getQueryBuilder();
+		$query->select('uid', 'gid')
+			->from('group_user')
+			->where($query->expr()->in(
+				'uid',
+				$query->createNamedParameter($uids, IQueryBuilder::PARAM_STR_ARRAY)
+			));
+
+		$result = $query->executeQuery();
+		$groupsByUid = [];
+		while (($row = $result->fetch()) !== false) {
+			$groupsByUid[$row['uid']][] = $row['gid'];
+		}
+
+		return $groupsByUid;
+	}
+
+	/**
+	 * Parse legacy aggregated groups string
 	 *
 	 * @return list<string>
 	 */

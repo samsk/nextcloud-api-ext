@@ -21,6 +21,8 @@ class ExprRecorder implements IExpressionBuilder {
 
 	public int $orXCount = 0;
 
+	public int $andXCount = 0;
+
 	public function like(string $field, $param) {
 		$this->likeFields[] = $field;
 		return 'like:' . $field;
@@ -34,6 +36,15 @@ class ExprRecorder implements IExpressionBuilder {
 	public function orX(...$args) {
 		$this->orXCount++;
 		return 'orX';
+	}
+
+	public function andX(...$args) {
+		$this->andXCount++;
+		return 'andX';
+	}
+
+	public function literal(string $value) {
+		return 'literal:' . $value;
 	}
 
 	public function in(string $field, $values) {

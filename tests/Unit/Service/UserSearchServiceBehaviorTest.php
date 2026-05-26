@@ -74,9 +74,12 @@ class UserSearchServiceBehaviorTest extends TestCase {
 
 		$this->invokePrivateMethod('applyFilters', [$qb, ['enabled' => false]]);
 
-		$this->assertCount(1, $qb->expr->eqCalls);
-		$this->assertSame('ad_enabled.value', $qb->expr->eqCalls[0]['field']);
-		$this->assertSame('0', $qb->expr->eqCalls[0]['value']);
+		$enabledEq = array_values(array_filter(
+			$qb->expr->eqCalls,
+			static fn(array $call): bool => $call['field'] === 'ad_enabled.value'
+		));
+		$this->assertCount(1, $enabledEq);
+		$this->assertSame('0', $enabledEq[0]['value']);
 	}
 
 	public function testApplyFiltersPhoneFilterNormalizesValue(): void {

@@ -24,18 +24,42 @@ class UserSearchMapperTest extends TestCase {
 	}
 
 	public function testExecuteSearchReturnsFormattedUsers(): void {
-		$query = $this->createMock(\OCP\DB\QueryBuilder\IQueryBuilder::class);
-		$result = new class {
+		$searchQuery = $this->createMock(\OCP\DB\QueryBuilder\IQueryBuilder::class);
+		$searchResult = new class {
 			public function fetchAll(): array {
 				return [
-					['uid' => 'alice', 'displayname' => 'Alice', 'groups' => 'admin'],
+					['uid' => 'alice', 'displayname' => 'Alice'],
 				];
 			}
 		};
-		$query->method('executeQuery')->willReturn($result);
+		$searchQuery->method('executeQuery')->willReturn($searchResult);
 
-		$mapper = new UserSearchMapper($this->createMock(IDBConnection::class));
-		$users = $mapper->executeSearch($query);
+		$groupsQuery = $this->createMock(\OCP\DB\QueryBuilder\IQueryBuilder::class);
+		$expr = $this->createMock(\OCP\DB\QueryBuilder\IExpressionBuilder::class);
+		$groupsQuery->method('expr')->willReturn($expr);
+		$groupsQuery->method('select')->willReturnSelf();
+		$groupsQuery->method('from')->willReturnSelf();
+		$groupsQuery->method('where')->willReturnSelf();
+		$groupsQuery->method('createNamedParameter')->willReturn(':uids');
+		$expr->method('in')->willReturn('uid IN (:uids)');
+
+		$groupsResult = new class {
+			private int $i = 0;
+
+			public function fetch(): array|false {
+				if ($this->i++ === 0) {
+					return ['uid' => 'alice', 'gid' => 'admin'];
+				}
+				return false;
+			}
+		};
+		$groupsQuery->method('executeQuery')->willReturn($groupsResult);
+
+		$db = $this->createMock(IDBConnection::class);
+		$db->method('getQueryBuilder')->willReturn($groupsQuery);
+
+		$mapper = new UserSearchMapper($db);
+		$users = $mapper->executeSearch($searchQuery);
 
 		$this->assertCount(1, $users);
 		$this->assertSame('alice', $users[0]['uid']);
